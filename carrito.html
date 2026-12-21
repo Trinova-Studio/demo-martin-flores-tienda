@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://www.martinfloressl.es">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Archivo (Google Fonts, licencia OFL), con el eje de anchura para los rótulos estrechos. Al publicar, se puede alojar en assets/ -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+  <!-- Bricolage Grotesque (titulares) y Figtree (texto), Google Fonts, licencia OFL. Al publicar, se pueden alojar en assets/ -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&amp;family=Figtree:wght@400..800&amp;display=swap">
   <link rel="stylesheet" href="assets/css/estilos.css">
 </head>
 <body>
@@ -100,6 +100,12 @@
             <label class="check" style="margin-bottom:1.5rem"><input type="checkbox" id="acepto" aria-describedby="e-acepto">
               <span>He leído y acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>
             <p class="error-campo" id="e-acepto" hidden style="margin-top:-1rem;margin-bottom:1rem"></p>
+            <!-- CAPTCHA contra pedidos falsos (Cloudflare Turnstile). Solo aparece si
+                 config.js tiene la clave «turnstile»; lo pinta carrito.js. -->
+            <div class="captcha" id="captcha-pedido" hidden>
+              <div class="captcha__widget"></div>
+              <p class="error-campo" id="e-captcha" hidden></p>
+            </div>
 
             <p class="texto-suave" style="font-size:.88rem">En esta demo no se cobra nada. En la web real, aquí iría el pago seguro (tarjeta o Bizum).</p>
             <div class="acciones">

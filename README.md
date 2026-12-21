@@ -37,7 +37,7 @@ Es una demo navegable (no un mockup): se puede buscar, filtrar, añadir al carri
 - **Mobile-first**, probado a 360, 768 y 1440 px. Menú hamburguesa con foco atrapado y cierre con Esc; filtros en panel inferior en móvil.
 - **Accesibilidad**: enlace «Saltar al contenido», etiquetas y mensajes de error asociados (`aria-describedby`, `aria-invalid`), contraste AA, navegación completa con teclado, estados anunciados (`aria-live`).
 - **SEO**: título y descripción únicos por página (en ficha y categoría se generan según el producto), HTML semántico, datos estructurados `Store` (LocalBusiness) en inicio y contacto y `Product` en cada ficha.
-- **Rendimiento**: sin librerías; Archivo desde Google Fonts; imágenes con `loading="lazy"` y tamaños fijos.
+- **Rendimiento**: sin librerías; Bricolage Grotesque y Figtree desde Google Fonts; imágenes con `loading="lazy"` y tamaños fijos.
 
 ## Datos
 
@@ -70,30 +70,29 @@ assets/img/                favicon e imagen de reserva (azulejo.svg y banderines
 scripts/generar_productos.py
 ```
 
-## Identidad visual (2.º rediseño, 2026-12-21)
+## Identidad visual (3.er rediseño, 2026-12-21)
 
-El escaparate de una tienda de barrio, no una landing de startup. Revisado con la lista de señales de «web hecha con IA».
+Rediseño **solo visual**: mismo HTML (salvo el enlace a las fuentes), mismo JavaScript, mismos textos, productos y rutas. Todo está en `assets/css/estilos.css`.
 
-- **Sin** fondo crema, serif con palabra en cursiva, antetítulos, flechas en botones, «·» entre palabras, píldoras, destellos, puntos verdes, degradados, tarjetas con icono ni cifras infladas.
-- **Escaparate**: titular en mayúsculas estrechas, buscador grande y búsquedas habituales. Al lado, un mosaico de fotos reales del catálogo.
-- **Franja amarilla** con las tres ventajas en texto llano.
-- **Directorio de secciones** como el rótulo de una galería comercial: nombre grande, nº real de artículos de la web actual y foto al pasar el ratón.
-- **Banda roja de Reyes** con tira de productos que se desliza.
-- **Reseñas reales de Google Maps** (consultadas el 2026-12-21): la nota (4,9 con 643 opiniones) y tres fragmentos literales. Cada fila va encabezada por lo que compró o destacó esa persona y enlaza a la reseña en el perfil de su autor; hay otro enlace a todas las opiniones. Google no da enlaces fijos para cada reseña, por eso se enlaza al perfil. Antes de publicar, actualizar la nota y el número.
-- **Logo original** de la tienda (`assets/img/logo-martin-flores.png`, PNG sin fondo, también sin blanco en los huecos de las letras), sin redibujar. Para la web real conviene pedir una versión más grande o en vectorial.
-- **Precios como pegatina amarilla**; las ofertas, en rojo.
+- **Mostrador de fiesta**: base blanca y limpia, tinta ciruela en lugar de negro y el rojo del rótulo para las acciones.
+- **Color de golosina con criterio**: seis tonos pastel (fresa, limón, lila, cielo, melocotón y menta) solo en fondos: tarjetas de sección, vitrina del escaparate, cabeceras de listado y etiquetas de reseña.
+- **Borde festoneado** (como el medallón de la piñata o un toldo) en la franja de ventajas, la banda de Reyes y el pie.
+- **Fotos enmarcadas** sobre fondo suave con esquinas redondeadas, para que el catálogo se vea uniforme.
+- **Tarjetas de producto** que se elevan al pasar el ratón, precio protagonista, botón redondo para añadir y vista rápida flotante.
+- **Secciones** en tarjetas de color con foto, nombre y nº real de artículos.
+- **Reseñas reales** en tarjetas blancas con estrellas, la nota 4,9 grande y el resumen en un bloque suave.
 
 | Color | Uso |
 |---|---|
-| Blanco `#FFFFFF` / Gris `#F3F3F1` | Fondos (el gris, en fotos y bandas alternas) |
-| Tinta `#151515` | Texto, filetes y botón secundario |
-| Rojo `#C8102E` | Rojo del rótulo de la tienda: logo, botón principal, Reyes |
-| Amarillo `#FFD43B` | Pegatinas de precio, contador y franja |
+| Blanco `#FFFFFF` / Niebla `#F6F4F8` | Fondos y marcos de foto |
+| Tinta `#1B1530` | Texto, botón secundario, franja y pie |
+| Rojo `#C8102E` | Rojo del rótulo: botón principal, precios en oferta, Reyes |
+| Pasteles `#FCE1E8` `#FFF2BF` `#E8E1F8` `#DDEBF9` `#FFE4D1` `#D6F1E6` | Solo fondos |
 | Verde `#1C7A45` | WhatsApp y confirmaciones |
 
-**Tipografía**: una sola familia, Archivo (Google Fonts, licencia OFL), con su eje de anchura. Estrecha y en mayúsculas para los rótulos y normal para leer. Se puede alojar en `assets/` al publicar.
+**Tipografía**: Bricolage Grotesque (titulares y precios) y Figtree (texto), de Google Fonts, licencia OFL.
 
-**Animación con el scroll** (solo CSS, `animation-timeline`): las columnas del mosaico se mueven a distinta velocidad, los nombres del directorio entran deslizándose, y la tira de Reyes avanza en horizontal. En Safari y Firefox todo se ve quieto y completo. Con «reducir movimiento» activado, no se anima nada.
+**Animación con el scroll** (solo CSS, `animation-timeline`): las columnas de la vitrina se mueven a distinta velocidad y la tira de Reyes avanza en horizontal. En Safari y Firefox todo se ve quieto y completo. Con «reducir movimiento» activado, no se anima nada.
 
 **Bienvenida con piñata en 3D** (solo en la portada, `assets/js/pinata.js` + `assets/js/pinata3d.js` con Three.js 0.170 desde jsDelivr): piñata 3D con sombreado por escalones y contorno de tinta (mismo diseño que la 2D: bandas de papel rizado, medallón festoneado con el logo, lazo y flecos), que cuelga girando despacio. **3 golpes**: péndulo, giro, aplastamiento, trocitos y grieta en 3D; al romperse se parte en trozos curvos, caen chuches, confeti y el medallón. Si no hay WebGL o no carga Three.js, sale la versión 2D (SVG) descrita a continuación, también con 3 golpes. Versión 2D: Fondo gris claro con banderines y confeti suave. Se rompe con 6 golpes: cada uno la balancea como un péndulo, muestra un «¡PAM!» con trocitos de papel y hace crecer una grieta que nace donde se golpea (radios que se ramifican y anillos, por debajo del logo). Al final explota en confeti (canvas). Sale una vez por sesión (`sessionStorage`), con botón «Saltar» y Escape; `role="dialog"`, `aria-modal`, el resto de la página `inert` y el foco vuelve a `<main>` al cerrar.
 
