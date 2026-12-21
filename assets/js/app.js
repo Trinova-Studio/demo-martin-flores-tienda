@@ -327,30 +327,14 @@
     $$('.horario tr[data-dias]').forEach(tr => tr.classList.toggle('hoy', tr.dataset.dias.split(',').includes(String(e.dia))));
   }
 
-  /* ---------- Animaciones con el scroll ----------
-     Todo lo hace el CSS (sección 14) con animation-timeline. Aquí solo se
-     añade la barra de progreso y, si el navegador no soporta scroll-timeline,
-     se mueve con JS. No se oculta nada esperando a que entre en pantalla. */
-  function iniciarRevelado() {
-    document.body.insertAdjacentHTML('afterbegin', '<div class="barra-scroll" aria-hidden="true"></div>');
-    const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const nativo = window.CSS && CSS.supports('animation-timeline: scroll()');
-    if (reducido || nativo) return;
-    const barra = $('.barra-scroll');
-    const progreso = () => {
-      const max = document.documentElement.scrollHeight - innerHeight;
-      barra.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-    };
-    addEventListener('scroll', progreso, { passive: true });
-    progreso();
-  }
+  /* Las animaciones con el scroll las hace solo el CSS (sección 14) con
+     animation-timeline: no hace falta JavaScript. */
 
   /* ---------- Arranque ---------- */
   document.addEventListener('DOMContentLoaded', () => {
     pintarCabecera();
     pintarPie();
     pintarEstadoTienda();
-    iniciarRevelado();
   });
 
   // API para los scripts de cada página
