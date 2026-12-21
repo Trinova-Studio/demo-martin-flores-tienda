@@ -145,7 +145,8 @@
     const menu = $('#menu'), abrir = $('.boton-menu', cab), cerrar = $('.menu__cerrar', cab);
     const velo = document.createElement('div');
     velo.className = 'velo';
-    document.body.append(velo);
+    // Dentro de la cabecera: así queda debajo del menú (mismo contexto de apilado)
+    cab.append(velo);
     const fijo = () => matchMedia('(min-width: 1100px)').matches;
     const alternar = (abierto) => {
       menu.classList.toggle('abierto', abierto);
@@ -196,7 +197,7 @@
           <div><h2>Secciones</h2><ul>${CATEGORIAS.map(c => `<li><a href="categoria.html?c=${c.slug}">${c.nombre}</a></li>`).join('')}</ul></div>
           <div><h2>La tienda</h2><ul><li>${TIENDA.direccion}</li><li>Teléfono: <a href="tel:${TIENDA.fijoTel}">${TIENDA.fijo}</a></li><li>Lunes a viernes: 10:00–13:45 y 17:00–19:45</li><li>Sábado: 10:00–13:45</li><li><a href="mailto:${TIENDA.email}">${TIENDA.email}</a></li><li><a href="contacto.html">Contacto y cómo llegar</a></li></ul></div>
         </div>
-        <div class="pie__legal"><span>© ${new Date().getFullYear()} Martín Flores S.L.</span><span>Aviso legal, privacidad y cookies (pendientes). Demo de rediseño hecha por Trinova Studio.</span></div>
+        <div class="pie__legal"><span>© ${new Date().getFullYear()} Martín Flores S.L.</span><span><a href="privacidad.html">Privacidad y cookies</a> · Aviso legal (pendiente). Demo de rediseño hecha por Trinova Studio.</span></div>
       </div>`;
     // Botón flotante de WhatsApp (siempre a mano en móvil)
     if (!$('.whatsapp-flotante')) {
@@ -235,6 +236,7 @@
         <div class="tarjeta__foto">
           <img src="${p.img}" alt="${escapar(p.nombre)}" loading="lazy" decoding="async" width="324" height="405" onerror="this.onerror=null;this.src='assets/img/sin-foto.svg'">
           ${!p.stock ? '<span class="tarjeta__etiqueta tarjeta__etiqueta--agotado">Agotado</span>' : oferta ? `<span class="tarjeta__etiqueta">-${Math.round(100 - p.precio * 100 / p.antes)} %</span>` : ''}
+          <button class="tarjeta__favorito" type="button" data-favorito="${p.id}" aria-pressed="false" aria-label="Guardar en favoritos: ${escapar(p.nombre)}">${ICONOS.corazon}</button>
           <button class="tarjeta__rapida" type="button" data-rapida="${p.id}">Vista rápida<span class="visualmente-oculto">: ${escapar(p.nombre)}</span></button>
         </div>
         <div class="tarjeta__cuerpo">

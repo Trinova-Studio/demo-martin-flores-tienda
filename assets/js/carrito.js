@@ -1,5 +1,9 @@
-/* Carrito y checkout simulado en 3 pasos: carrito → datos → confirmación.
-   No hay pasarela de pago: al confirmar se genera un número de pedido y se vacía el carrito. */
+/* Carrito y checkout en 3 pasos: carrito → datos → confirmación.
+   No hay pasarela de pago (demo). Al confirmar, el pedido se guarda en Supabase
+   (con o sin cuenta; si no hay cuenta, teléfono y correo son obligatorios para
+   poder contactar). Con sesión, los datos se rellenan solos y la dirección se
+   guarda en la cuenta. Sin sesión, al final se ofrece crear la cuenta: el pedido
+   se une a ella al entrar (mismo correo). */
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
   const { carrito, porId, ENVIO, $, euros, escapar, enlaceWhatsApp, ICONOS } = window.MF;
@@ -134,11 +138,82 @@ document.addEventListener('DOMContentLoaded', () => {
     confirmar();
   });
 
+  /* --- Con cuenta: rellenar los datos al llegar al paso 2 --- */
+  const C = window.MFCuenta;
+  let rellenado = false;
+  async function rellenarDatos() {
+    if (!C || !C.estado.usuario || rellenado) return;
+    rellenado = true;
+    const { estado, sb } = C;
+    const meta = estado.usuario.user_metadata || {};
+    const poner = (id, v) => { const c = $('#' + id); if (c && !c.value && v) c.value = v; };
+    poner('nombre', (estado.perfil && estado.perfil.nombre) || meta.nombre || meta.full_name);
+    poner('telefono', estado.perfil && estado.perfil.telefono);
+    poner('email', estado.usuario.email);
+    const { data } = await sb.from('direcciones').select('*').order('principal', { ascending: false }).limit(1);
+    const d = data && data[0];
+    if (d) { poner('direccion', d.direccion); poner('cp', d.cp); poner('ciudad', d.ciudad); }
+  }
+  document.addEventListener('cuenta:cambio', () => {
+    if (paso === 2) rellenarDatos();
+    // Si crea la cuenta o entra desde la confirmación, el pedido ya queda en su cuenta
+    if (paso === 3 && C.estado.usuario && !$('#oferta-cuenta').hidden) {
+      $('#oferta-cuenta').hidden = true;
+      $('#oferta-guardado').hidden = false;
+    }
+  });
+  $('#continuar').addEventListener('click', rellenarDatos);
+
   /* --- Paso 3: confirmación --- */
-  function confirmar() {
+  async function confirmar() {
     const lineas = carrito.leer();
-    const total = carrito.subtotal() + costeEnvio();
-    const numero = 'MF-' + Date.now().toString().slice(-6);
+    const sub = carrito.subtotal(), envio = costeEnvio(), total = sub + envio;
+    const numero = C ? C.nuevoNumeroPedido() : 'MF-' + Date.now().toString().slice(-6);
+    const v = id => $('#' + id).value.trim();
+    const conEnvio = entrega() === 'envio';
+
+    // Guardar el pedido (si hay base de datos conectada)
+    const boton = $('#form-datos button[type="submit"]');
+    boton.disabled = true;
+    boton.textContent = 'Enviando pedido…';
+    const r = C ? await C.guardarPedido({
+      numero, nombre: v('nombre'), email: v('email'), telefono: v('telefono'),
+      entrega: entrega(),
+      direccion: conEnvio ? { direccion: v('direccion'), cp: v('cp'), ciudad: v('ciudad') } : null,
+      notas: v('notas') || null,
+      lineas: lineas.map(l => { const p = porId.get(l.id); return { id: l.id, nombre: p.nombre, talla: l.talla, cant: l.cant, precio: p.precio }; }),
+      subtotal: sub, envio, total,
+    }) : { ok: false, sinConexion: true };
+    boton.disabled = false;
+    boton.textContent = 'Confirmar pedido';
+    if (!r.ok && !r.sinConexion) {
+      $('#e-acepto').hidden = false;
+      $('#e-acepto').textContent = 'No hemos podido enviar el pedido. Revisa tu conexión y vuelve a probar, o hazlo por WhatsApp.';
+      return;
+    }
+
+    // Con cuenta: guardar teléfono y dirección para la próxima vez
+    const dentro = C && C.estado.usuario;
+    if (r.ok && dentro) {
+      if (!(C.estado.perfil && C.estado.perfil.telefono)) C.guardarPerfil({ telefono: v('telefono') });
+      if (conEnvio) {
+        const { data } = await C.sb.from('direcciones').select('id').eq('direccion', v('direccion')).eq('cp', v('cp')).limit(1);
+        if (!data || !data.length) {
+          const { count } = await C.sb.from('direcciones').select('id', { count: 'exact', head: true });
+          await C.sb.from('direcciones').insert({ nombre: v('nombre'), telefono: v('telefono'), direccion: v('direccion'), cp: v('cp'), ciudad: v('ciudad'), principal: !count });
+        }
+      }
+    }
+    // Sin cuenta: ofrecer crearla (el pedido se une al entrar con el mismo correo)
+    const oferta = $('#oferta-cuenta');
+    oferta.hidden = !(r.ok && !dentro);
+    $('#oferta-guardado').hidden = !(r.ok && dentro);
+    $('#oferta-crear').onclick = e => C.abrirAcceso('registro', {
+      email: v('email'), nombre: v('nombre'), origen: e.currentTarget,
+      motivo: 'Crea tu cuenta con este mismo correo y tu pedido quedará guardado en ella.',
+    });
+    $('#oferta-entrar').onclick = e => C.abrirAcceso('entrar', { email: v('email'), origen: e.currentTarget });
+
     $('#numero-pedido').textContent = numero;
     $('#correo-pedido').textContent = $('#email').value.trim();
     $('#siguiente-paso').textContent = entrega() === 'recogida'
