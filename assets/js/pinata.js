@@ -1,8 +1,11 @@
 /* =====================================================================
    Bienvenida con piñata (solo en la portada)
 
-   - La capa #bienvenida tapa la web hasta que se dan 6 golpes a la piñata
+   - La capa #bienvenida tapa la web hasta que se dan 3 golpes a la piñata
      o se pulsa «Saltar» (o Escape).
+   - La piñata es 3D (assets/js/pinata3d.js, WebGL con Three.js). Si el
+     navegador no tiene WebGL o no carga Three.js, se usa el dibujo SVG 2D
+     de siempre con la misma lógica.
    - Cada golpe: balanceo de péndulo desde la cuerda, aplastamiento,
      rótulo «¡PAM!», trocitos de papel, una red de grietas que nace donde
      se golpea y crece con cada golpe, casilla del contador y un mensaje.
@@ -19,9 +22,9 @@
   const capa = document.getElementById('bienvenida');
   if (!capa || capa.hidden) return; // ya vista en esta sesión, o sin JS
 
-  const GOLPES = 6;
+  const GOLPES = 3;
   const CLAVE = 'mf-pinata-vista';
-  const MENSAJES = ['¡Dale más fuerte!', '¡Así se hace!', 'Ya cruje…', '¡Otra vez!', '¡Un golpe más!', '¡Rota! Pasa, pasa'];
+  const MENSAJES = ['¡Así se hace! Ya cruje…', '¡Uno más y se rompe!', '¡Rota! Pasa, pasa'];
   const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const pinata = capa.querySelector('.pinata');
@@ -41,6 +44,31 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', taparPagina);
   else taparPagina();
+  /* ---------- Piñata 3D ----------
+     Mientras carga se oculta el SVG (clase bienvenida--cargando). Si en
+     4 s no está lista, o falla, se queda la 2D. */
+  let motor = null;
+  let cargando = true;
+  const urlMotor = new URL('pinata3d.js', document.currentScript.src).href;
+  capa.classList.add('bienvenida--cargando');
+  const usar2D = () => { if (!cargando) return; cargando = false; capa.classList.remove('bienvenida--cargando'); };
+  const espera = setTimeout(usar2D, 4000);
+  import(urlMotor)
+    .then(m => {
+      if (!cargando || cerrada) return;
+      motor = m.iniciar({ capa, boton, reducido, logo: crearLogo() });
+      cargando = false;
+      clearTimeout(espera);
+      capa.classList.remove('bienvenida--cargando');
+      capa.classList.add('bienvenida--3d');
+    })
+    .catch(err => { console.warn('Piñata 3D no disponible, se usa la 2D:', err); clearTimeout(espera); usar2D(); });
+  function crearLogo() {
+    const img = new Image();
+    img.src = capa.querySelector('.pinata__dibujo image')?.getAttribute('href') || 'assets/img/logo-martin-flores.png';
+    return img;
+  }
+
   // El foco entra en la capa (no en la piñata, para no pintar el anillo de foco a quien usa ratón)
   capa.tabIndex = -1;
   capa.focus();
@@ -56,7 +84,7 @@
   const ONOMATOPEYAS = ['¡PAM!', '¡ZAS!', '¡TOC!', '¡PUM!', '¡CRAC!'];
 
   boton.addEventListener('click', e => {
-    if (cerrada || golpes >= GOLPES) return;
+    if (cerrada || cargando || golpes >= GOLPES) return;
     golpes++;
     casillas[golpes - 1]?.classList.add('dado');
     mensaje.textContent = MENSAJES[golpes - 1];
@@ -70,6 +98,14 @@
     const golpe = conRaton
       ? { x: e.clientX, y: e.clientY, conRaton: true }
       : { x: centro.x + (Math.random() - 0.5) * caja.width * 0.5, y: centro.y + (Math.random() - 0.5) * caja.width * 0.4, conRaton: false };
+
+    if (motor) {
+      // 3D: el motor hace el péndulo, la grieta y los trocitos; aquí solo el «¡PAM!»
+      const punto = motor.golpe({ x: golpe.x, y: golpe.y, conRaton: golpe.conRaton, numero: golpes });
+      if (!reducido) impacto(punto.x, punto.y);
+      if (golpes >= GOLPES) setTimeout(romper, reducido ? 0 : 260);
+      return;
+    }
 
     // Grieta: el primer golpe la abre donde se ha pulsado; los siguientes la hacen crecer
     agrietar(golpe);
@@ -277,6 +313,13 @@
     const x = caja.left + caja.width / 2;
     const y = caja.top + caja.height * BOLA.y / 340; // centro de la bola
     if (reducido) { cerrar(); return; }
+    if (motor) {
+      const c = motor.centro();
+      motor.romper();
+      confeti(c.x, c.y);
+      setTimeout(cerrar, 1300);
+      return;
+    }
     pinata.animate([
       { transform: 'scale(1)', opacity: 1 },
       { transform: 'scale(1.25)', opacity: 0 },
@@ -296,7 +339,7 @@
     // El foco pasa al contenido principal
     const principal = document.getElementById('contenido');
     if (principal) { principal.setAttribute('tabindex', '-1'); principal.focus({ preventScroll: true }); }
-    const quitar = () => capa.remove();
+    const quitar = () => { motor?.parar(); motor = null; capa.remove(); };
     capa.addEventListener('transitionend', quitar, { once: true });
     setTimeout(quitar, 900); // por si no hay transición (reducir movimiento)
   }
