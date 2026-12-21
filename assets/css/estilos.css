@@ -1032,7 +1032,7 @@ dialog.acceso { width: min(100% - 1.5rem, 470px); overflow-y: auto; }
 .pie a:hover { color: #FFC2CF; text-decoration-color: currentColor; }
 .pie__grid { display: grid; gap: 2.5rem; }
 .pie__marca p { max-width: 36ch; color: #D9D4E4; }
-.pie__logo { width: 210px; height: auto; margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: #fff; border-radius: var(--radio-l); }
+.pie__logo { width: 200px; height: auto; margin-bottom: 1.5rem; filter: brightness(0) invert(1); } /* sin fondo: el logo rojo se pasa a blanco para que contraste sobre la tinta */
 .pie__marca .boton { margin-top: .5rem; }
 .pie__marca .boton:hover { color: #fff; }
 .pie h2 { font-size: 1.15rem; color: #fff; margin-bottom: 1rem; letter-spacing: -.01em; }
