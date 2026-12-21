@@ -98,7 +98,7 @@
               <textarea id="notas" name="notas" placeholder="Por ejemplo: lo necesito para el sábado, es para un cumple de 7 años…"></textarea>
             </div>
             <label class="check" style="margin-bottom:1.5rem"><input type="checkbox" id="acepto" aria-describedby="e-acepto">
-              <span>He leído y acepto la política de privacidad.</span></label>
+              <span>He leído y acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>
             <p class="error-campo" id="e-acepto" hidden style="margin-top:-1rem;margin-bottom:1rem"></p>
 
             <p class="texto-suave" style="font-size:.88rem">En esta demo no se cobra nada. En la web real, aquí iría el pago seguro (tarjeta o Bizum).</p>
@@ -130,6 +130,16 @@
       <h2 id="titulo-confirmacion">Pedido recibido. Gracias.</h2>
       <p>Tu número de pedido es <strong id="numero-pedido"></strong>. Te hemos enviado un resumen a <strong id="correo-pedido"></strong>.</p>
       <p class="texto-suave" id="siguiente-paso"></p>
+      <!-- Sin cuenta: se ofrece crearla para guardar el pedido y los datos -->
+      <div class="oferta-cuenta" id="oferta-cuenta" hidden>
+        <h3>¿Guardamos tu pedido?</h3>
+        <p>Crea tu cuenta con este correo y verás en qué punto está el pedido, y la próxima vez no tendrás que escribir tus datos.</p>
+        <div class="acciones">
+          <button class="boton boton--principal" type="button" id="oferta-crear">Crear mi cuenta</button>
+          <button class="boton boton--borde" type="button" id="oferta-entrar">Ya tengo cuenta</button>
+        </div>
+      </div>
+      <p class="oferta-cuenta oferta-cuenta--ok" id="oferta-guardado" hidden>Pedido guardado en tu cuenta. Puedes seguirlo en <a href="cuenta.html#pedidos">Mis pedidos</a>.</p>
       <div class="panel" style="text-align:left;margin:1.5rem 0">
         <ul class="lineas" id="lineas-confirmadas"></ul>
         <p style="display:flex;justify-content:space-between;font-weight:700;font-size:1.15rem;margin:1rem 0 0"><span>Total</span><span id="total-confirmado"></span></p>
@@ -138,7 +148,7 @@
         <a class="boton boton--principal" href="index.html">Volver al inicio</a>
         <a class="boton boton--whatsapp" id="whatsapp-pedido" href="https://wa.me/34644352942" target="_blank" rel="noopener">Escribir sobre mi pedido</a>
       </div>
-      <p class="texto-suave" style="font-size:.85rem;margin-top:1.5rem">Demo: no se ha realizado ningún pedido real ni se ha enviado ningún correo.</p>
+      <p class="texto-suave" style="font-size:.85rem;margin-top:1.5rem">Demo: no se cobra nada ni se envía ningún correo; el pedido queda registrado solo para probar la web.</p>
     </section>
   </main>
 
@@ -146,6 +156,9 @@
 
   <script src="assets/js/productos.js"></script>
   <script src="assets/js/app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/cuentas.js"></script>
   <script src="assets/js/carrito.js"></script>
 </body>
 </html>

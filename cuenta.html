@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi cuenta | Martín Flores, tienda de fiestas en Triana</title>
+  <meta name="description" content="Tu cuenta en Martín Flores: datos, pedidos, favoritos y direcciones.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#C8102E">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Archivo (Google Fonts, licencia OFL), con el eje de anchura para los rótulos estrechos. Al publicar, se puede alojar en assets/ -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css">
+</head>
+<body>
+  <header class="cabecera"></header>
+
+  <main id="contenido" class="contenedor">
+    <nav class="migas" aria-label="Estás en"><ol><li><a href="index.html">Inicio</a></li><li aria-current="page">Mi cuenta</li></ol></nav>
+    <h1 class="area__titulo" id="titulo-cuenta" tabindex="-1">Mi cuenta</h1>
+
+    <!-- Mientras se comprueba la sesión -->
+    <p class="area__cargando" id="cuenta-cargando">Cargando tu cuenta…</p>
+
+    <!-- Sin sesión -->
+    <section class="area__fuera" id="cuenta-fuera" hidden aria-labelledby="titulo-fuera">
+      <h2 id="titulo-fuera">Entra para ver tu cuenta</h2>
+      <p>Con tu cuenta guardas el carrito, tus favoritos, tus direcciones y el historial de pedidos, y ves en qué punto está cada pedido.</p>
+      <div class="acciones">
+        <button class="boton boton--principal" type="button" data-abrir-acceso="entrar">Entrar</button>
+        <button class="boton boton--borde" type="button" data-abrir-acceso="registro">Crear cuenta</button>
+      </div>
+    </section>
+
+    <!-- Con sesión -->
+    <div class="area" id="cuenta-dentro" hidden>
+      <nav class="area__menu" aria-label="Secciones de tu cuenta">
+        <ul>
+          <li><a href="#datos" data-seccion="datos">Mis datos</a></li>
+          <li><a href="#pedidos" data-seccion="pedidos">Mis pedidos</a></li>
+          <li><a href="#favoritos" data-seccion="favoritos">Mis favoritos</a></li>
+          <li><a href="#direcciones" data-seccion="direcciones">Mis direcciones</a></li>
+        </ul>
+      </nav>
+
+      <div class="area__contenido">
+        <!-- Datos -->
+        <section class="area__seccion" id="seccion-datos" aria-labelledby="t-datos" hidden>
+          <h2 id="t-datos" tabindex="-1">Mis datos</h2>
+          <form id="form-perfil" class="panel area__caja" novalidate>
+            <div class="campo">
+              <label for="p-nombre">Nombre y apellidos</label>
+              <input id="p-nombre" autocomplete="name" maxlength="120" required>
+            </div>
+            <div class="fila-campos">
+              <div class="campo">
+                <label for="p-telefono">Teléfono (WhatsApp)</label>
+                <input id="p-telefono" type="tel" autocomplete="tel" inputmode="tel" maxlength="30">
+              </div>
+              <div class="campo">
+                <label for="p-email">Correo electrónico</label>
+                <input id="p-email" type="email" readonly aria-describedby="p-email-nota">
+                <p class="texto-suave area__nota" id="p-email-nota">Es el correo con el que entras. No se puede cambiar aquí.</p>
+              </div>
+            </div>
+            <p class="error-campo" id="e-perfil" hidden></p>
+            <button class="boton boton--principal" type="submit">Guardar cambios</button>
+          </form>
+
+          <div class="panel area__caja">
+            <h3>Contraseña</h3>
+            <p class="texto-suave" id="clave-texto">Puedes elegir una contraseña nueva cuando quieras.</p>
+            <button class="boton boton--borde boton--peq" type="button" id="cambiar-clave">Cambiar contraseña</button>
+          </div>
+
+          <div class="panel area__caja area__caja--peligro">
+            <h3>Borrar mi cuenta</h3>
+            <p>Se borran tus datos, direcciones, favoritos y carrito. Los pedidos ya hechos se conservan sin tu cuenta, porque la tienda tiene que guardarlos por ley (facturación). No se puede deshacer.</p>
+            <button class="boton boton--borde boton--peq" type="button" id="borrar-cuenta">Borrar mi cuenta</button>
+          </div>
+        </section>
+
+        <!-- Pedidos -->
+        <section class="area__seccion" id="seccion-pedidos" aria-labelledby="t-pedidos" hidden>
+          <h2 id="t-pedidos" tabindex="-1">Mis pedidos</h2>
+          <div id="lista-pedidos" aria-live="polite"></div>
+        </section>
+
+        <!-- Favoritos -->
+        <section class="area__seccion" id="seccion-favoritos" aria-labelledby="t-favoritos" hidden>
+          <h2 id="t-favoritos" tabindex="-1">Mis favoritos</h2>
+          <ul class="rejilla" id="lista-favoritos"></ul>
+        </section>
+
+        <!-- Direcciones -->
+        <section class="area__seccion" id="seccion-direcciones" aria-labelledby="t-direcciones" hidden>
+          <h2 id="t-direcciones" tabindex="-1">Mis direcciones</h2>
+          <ul class="direcciones" id="lista-direcciones"></ul>
+          <button class="boton boton--borde" type="button" id="nueva-direccion">+ Añadir dirección</button>
+
+          <form id="form-direccion" class="panel area__caja" novalidate hidden aria-labelledby="t-form-direccion">
+            <h3 id="t-form-direccion">Nueva dirección</h3>
+            <div class="fila-campos">
+              <div class="campo">
+                <label for="d-etiqueta">Nombre de la dirección <small>(opcional)</small></label>
+                <input id="d-etiqueta" maxlength="40" placeholder="Casa, trabajo, abuela…">
+              </div>
+              <div class="campo">
+                <label for="d-nombre">Quién lo recibe</label>
+                <input id="d-nombre" autocomplete="name" maxlength="120" required>
+              </div>
+            </div>
+            <div class="campo">
+              <label for="d-direccion">Calle, número y piso</label>
+              <input id="d-direccion" autocomplete="street-address" maxlength="200" required>
+            </div>
+            <div class="fila-campos">
+              <div class="campo">
+                <label for="d-cp">Código postal</label>
+                <input id="d-cp" autocomplete="postal-code" inputmode="numeric" maxlength="5" required>
+              </div>
+              <div class="campo">
+                <label for="d-ciudad">Población</label>
+                <input id="d-ciudad" autocomplete="address-level2" maxlength="80" required>
+              </div>
+            </div>
+            <div class="campo">
+              <label for="d-telefono">Teléfono de contacto <small>(opcional)</small></label>
+              <input id="d-telefono" type="tel" autocomplete="tel" inputmode="tel" maxlength="30">
+            </div>
+            <label class="check" style="margin-bottom:1.1rem"><input type="checkbox" id="d-principal"><span>Usar como dirección principal</span></label>
+            <p class="error-campo" id="e-direccion" hidden></p>
+            <div class="acciones">
+              <button class="boton boton--principal" type="submit">Guardar dirección</button>
+              <button class="boton boton--borde" type="button" id="cancelar-direccion">Cancelar</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pie"></footer>
+
+  <script src="assets/js/productos.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/cuentas.js"></script>
+  <script src="assets/js/cuenta.js"></script>
+</body>
+</html>

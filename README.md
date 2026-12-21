@@ -23,10 +23,14 @@ Es una demo navegable (no un mockup): se puede buscar, filtrar, añadir al carri
 | `categoria.html` | Listado con secciones (chips), buscador, precio máximo, solo disponibles, solo ofertas, orden y «ver más». La URL guarda la sección y la búsqueda (`?c=disfraces&q=rey`). |
 | `producto.html?id=…` | Foto grande, precio, stock, tallas (disfraces), cantidad, añadir al carrito, «Consultar por WhatsApp» con el nombre del artículo, ventajas, descripción, valoraciones y relacionados. |
 | `carrito.html` | Checkout en 3 pasos: carrito → datos → confirmación. Recogida en tienda o envío, barra de envío gratis, validación de formularios y pedido alternativo por WhatsApp. |
+| `cuenta.html` | Mi cuenta: datos, pedidos con seguimiento, favoritos, direcciones, cambiar contraseña y borrar la cuenta. |
+| `panel.html` | Panel privado de la tienda: pedidos (filtros, búsqueda, contacto, cambio de estado) y clientes. |
+| `privacidad.html` | Política de privacidad (borrador para revisar). |
 | `contacto.html` | Formulario validado con motivo, botón de WhatsApp que lleva el mismo mensaje, horario, mapa y datos de la tienda. |
 
 ## Funcionalidades
 
+- **Cuentas de cliente con Supabase** (`assets/js/cuentas.js`): icono de persona arriba a la derecha → ventana para entrar o crear cuenta (correo + contraseña con confirmación por correo, o Google); con sesión, desplegable con Mis datos / pedidos / favoritos / direcciones, Panel de la tienda (solo la tienda) y Cerrar sesión. Se guardan carrito, favoritos (corazón en tarjetas y fichas), datos, direcciones y pedidos. Se puede comprar sin cuenta (teléfono y correo obligatorios) y al final se ofrece crearla: los pedidos hechos sin cuenta se unen a ella al entrar con el mismo correo. Seguridad en la base de datos (RLS, `supabase/esquema.sql`). **Cómo conectarlo: `supabase/LEEME.md`.** Sin configurar, la web funciona como antes.
 - **Carrito persistente** en `localStorage` (clave `mf-carrito`), con contador en la cabecera sincronizado entre pestañas.
 - **Vista rápida** en modal (`<dialog>`), que pide la talla antes de añadir un disfraz.
 - **Animaciones con el scroll**: ver «Identidad visual». No se esconde nada esperando a que entre en pantalla.
@@ -51,12 +55,17 @@ Es una demo navegable (no un mockup): se puede buscar, filtrar, añadir al carri
 ## Estructura
 
 ```
-index.html, categoria.html, producto.html, carrito.html, contacto.html
+index.html, categoria.html, producto.html, carrito.html, contacto.html, cuenta.html, panel.html, privacidad.html
 assets/css/estilos.css     estilos (variables, componentes, animaciones; índice al principio)
 assets/css/fuente.css      (sin uso desde el 2.º rediseño; se puede borrar)
 assets/js/app.js           común: cabecera, pie, carrito, vista rápida, avisos, animaciones
 assets/js/productos.js     datos generados (no editar a mano)
-assets/js/inicio.js · categoria.js · producto.js · carrito.js · contacto.js
+assets/js/config.js         URL y clave publicable de Supabase (vacío = sin cuentas)
+assets/js/cuentas.js        cuentas: botón, ventana de acceso, sesión, carrito, favoritos, pedidos
+assets/js/cuenta.js · panel.js   páginas Mi cuenta y Panel de la tienda
+assets/js/inicio.js · categoria.js · producto.js · carrito.js · contacto.js · pinata.js
+supabase/esquema.sql        tablas y reglas de seguridad (pegar en el SQL Editor)
+supabase/LEEME.md           pasos para conectar Supabase y Google
 assets/img/                favicon e imagen de reserva (azulejo.svg y banderines.svg, sin uso)
 scripts/generar_productos.py
 ```

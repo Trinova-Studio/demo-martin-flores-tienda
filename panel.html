@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel de la tienda | Martín Flores</title>
+  <meta name="description" content="Panel privado de Martín Flores: pedidos y clientes.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#C8102E">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Archivo (Google Fonts, licencia OFL), con el eje de anchura para los rótulos estrechos. Al publicar, se puede alojar en assets/ -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css">
+</head>
+<body>
+  <header class="cabecera"></header>
+
+  <main id="contenido" class="contenedor">
+    <nav class="migas" aria-label="Estás en"><ol><li><a href="index.html">Inicio</a></li><li aria-current="page">Panel de la tienda</li></ol></nav>
+    <h1 class="area__titulo" tabindex="-1">Panel de la tienda</h1>
+
+    <p class="area__cargando" id="panel-cargando">Comprobando acceso…</p>
+    <section class="area__fuera" id="panel-fuera" hidden aria-labelledby="t-panel-fuera">
+      <h2 id="t-panel-fuera">Solo para la tienda</h2>
+      <p id="panel-fuera-texto">Entra con la cuenta de Martín Flores para ver los pedidos y los clientes.</p>
+      <div class="acciones"><button class="boton boton--principal" type="button" id="panel-entrar">Entrar</button></div>
+    </section>
+
+    <div id="panel-dentro" hidden>
+      <div class="panel-resumen" id="panel-cifras" aria-live="polite"></div>
+
+      <div class="acceso__pestanas panel-pestanas" role="tablist" aria-label="Secciones del panel">
+        <button type="button" role="tab" id="pestana-pedidos" aria-controls="vista-pedidos" aria-selected="true">Pedidos</button>
+        <button type="button" role="tab" id="pestana-clientes" aria-controls="vista-clientes" aria-selected="false" tabindex="-1">Clientes</button>
+      </div>
+
+      <section id="vista-pedidos" role="tabpanel" aria-labelledby="pestana-pedidos">
+        <div class="panel-filtros">
+          <div class="campo">
+            <label for="filtro-estado">Estado</label>
+            <select id="filtro-estado">
+              <option value="activos">Pendientes (sin entregar)</option>
+              <option value="">Todos</option>
+              <option value="recibido">Recibido</option>
+              <option value="preparando">Preparando</option>
+              <option value="listo">Listo para recoger</option>
+              <option value="enviado">Enviado</option>
+              <option value="entregado">Entregado</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="filtro-texto">Buscar</label>
+            <input id="filtro-texto" type="search" placeholder="Nº de pedido, nombre, teléfono o correo">
+          </div>
+          <button class="boton boton--borde boton--peq" type="button" id="recargar">Actualizar</button>
+        </div>
+        <div id="panel-pedidos"></div>
+      </section>
+
+      <section id="vista-clientes" role="tabpanel" aria-labelledby="pestana-clientes" hidden>
+        <div class="tabla-envoltura" tabindex="0" role="region" aria-label="Clientes con cuenta">
+          <table class="tabla">
+            <caption class="visualmente-oculto">Clientes con cuenta</caption>
+            <thead><tr><th scope="col">Cliente</th><th scope="col">Contacto</th><th scope="col">Alta</th><th scope="col">Pedidos</th></tr></thead>
+            <tbody id="panel-clientes"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pie"></footer>
+
+  <script src="assets/js/productos.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/cuentas.js"></script>
+  <script src="assets/js/panel.js"></script>
+</body>
+</html>
