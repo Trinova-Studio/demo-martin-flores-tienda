@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- categoria.js cambia título y descripción según la sección elegida -->
+  <title>Tienda online: disfraces, golosinas y artículos de fiesta | Martín Flores</title>
+  <meta name="description" content="Compra disfraces, golosinas, piñatas y artículos de fiesta en Martín Flores, tu tienda de Triana. Envío a toda España o recogida en tienda.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#C8102E">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://www.martinfloressl.es">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Archivo (Google Fonts, licencia OFL), con el eje de anchura para los rótulos estrechos. Al publicar, se puede alojar en assets/ -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css">
+</head>
+<body>
+  <header class="cabecera"></header>
+
+  <main id="contenido" class="contenedor">
+    <nav class="migas" aria-label="Estás en">
+      <ol><li><a href="index.html">Inicio</a></li><li><a href="categoria.html">Tienda</a></li><li aria-current="page" id="miga-actual">Todo</li></ol>
+    </nav>
+
+    <section class="cabecera-listado">
+      <h1 id="titulo-listado">Nuestra tienda</h1>
+      <p class="texto-suave" id="intro-listado">Lo mismo que encuentras en nuestra tienda de Triana, para que lo pidas desde casa o lo recojas cuando vengas.</p>
+    </section>
+
+    <div class="chips" role="group" aria-label="Secciones" id="chips"></div>
+
+    <div class="listado">
+      <!-- Filtros: columna en escritorio, panel desplegable en móvil -->
+      <aside class="filtros" id="filtros" aria-label="Filtros">
+        <div class="filtros__cerrar">
+          <strong>Filtrar</strong>
+          <button class="icono-btn" type="button" id="cerrar-filtros" aria-label="Cerrar filtros">✕</button>
+        </div>
+        <form id="form-filtros">
+          <fieldset>
+            <legend>Buscar</legend>
+            <label class="visualmente-oculto" for="filtro-texto">Buscar por nombre</label>
+            <div class="campo" style="margin:0"><input id="filtro-texto" type="search" placeholder="Nombre del artículo"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Precio máximo: <output id="salida-precio" for="filtro-precio">sin límite</output></legend>
+            <input id="filtro-precio" type="range" min="1" max="60" step="1" value="60" aria-describedby="salida-precio">
+          </fieldset>
+          <fieldset>
+            <legend>Mostrar</legend>
+            <label><input type="checkbox" id="filtro-stock"> Solo disponibles</label>
+            <label><input type="checkbox" id="filtro-oferta"> Solo ofertas</label>
+          </fieldset>
+          <button class="boton boton--borde boton--bloque boton--peq" type="reset">Quitar filtros</button>
+          <button class="boton boton--principal boton--bloque boton--peq boton-filtros" type="button" id="ver-resultados" style="margin-top:.5rem">Ver resultados</button>
+        </form>
+      </aside>
+
+      <section aria-labelledby="titulo-listado">
+        <div class="barra-listado">
+          <p class="resultado" id="resultado" aria-live="polite"></p>
+          <div class="acciones">
+            <button class="boton boton--borde boton--peq boton-filtros" type="button" id="abrir-filtros" aria-controls="filtros" aria-expanded="false">Filtrar</button>
+            <label class="visualmente-oculto" for="orden">Ordenar por</label>
+            <select id="orden">
+              <option value="relevancia">Recomendados</option>
+              <option value="precio-asc">Precio: de menor a mayor</option>
+              <option value="precio-desc">Precio: de mayor a menor</option>
+              <option value="nombre">Nombre (A-Z)</option>
+            </select>
+          </div>
+        </div>
+        <ul class="rejilla" id="rejilla"></ul>
+        <div style="text-align:center;margin:2rem 0 3rem">
+          <button class="boton boton--borde" type="button" id="ver-mas" hidden>Ver más productos</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pie"></footer>
+
+  <script src="assets/js/productos.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/categoria.js"></script>
+</body>
+</html>

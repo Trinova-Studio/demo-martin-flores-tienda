@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contacto y horario, Calle Pureza 74, Triana | Martín Flores</title>
+  <meta name="description" content="Escríbenos o ven a vernos a Calle Pureza, 74 (Triana, Sevilla). Teléfono 954 27 16 87 y WhatsApp 644 352 942. Horario: L–V 10:00–13:45 y 17:00–19:45, sábado 10:00–13:45.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#C8102E">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Archivo (Google Fonts, licencia OFL), con el eje de anchura para los rótulos estrechos. Al publicar, se puede alojar en assets/ -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    "name": "Martín Flores S.L.",
+    "url": "https://www.martinfloressl.es/",
+    "telephone": "+34 954 27 16 87",
+    "email": "info.martinflores@gmail.com",
+    "address": { "@type": "PostalAddress", "streetAddress": "Calle Pureza, 74", "addressLocality": "Sevilla", "postalCode": "41010", "addressCountry": "ES" },
+    "openingHoursSpecification": [
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"], "opens": "10:00", "closes": "13:45" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"], "opens": "17:00", "closes": "19:45" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "10:00", "closes": "13:45" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="cabecera"></header>
+
+  <main id="contenido" class="contenedor">
+    <nav class="migas" aria-label="Estás en"><ol><li><a href="index.html">Inicio</a></li><li aria-current="page">Contacto</li></ol></nav>
+
+    <section class="cabecera-listado">
+      
+      <h1>Cuéntanos qué fiesta preparas</h1>
+      <p class="texto-suave">Te aconsejamos con tallas, cantidades y temáticas como lo hacemos en el mostrador. Lo más rápido es WhatsApp; si lo prefieres, déjanos tu mensaje aquí.</p>
+    </section>
+
+    <div class="contacto">
+      <section class="panel" aria-labelledby="titulo-form">
+        <h2 id="titulo-form">Escríbenos</h2>
+        <form id="form-contacto" novalidate>
+          <fieldset class="motivos">
+            <legend>¿Sobre qué es?</legend>
+            <input type="radio" name="motivo" id="m1" value="Un pedido" checked><label for="m1">Un pedido</label>
+            <input type="radio" name="motivo" id="m2" value="Un disfraz o talla"><label for="m2">Disfraz o talla</label>
+            <input type="radio" name="motivo" id="m3" value="Grandes cantidades"><label for="m3">Grandes cantidades</label>
+            <input type="radio" name="motivo" id="m4" value="Otra cosa"><label for="m4">Otra cosa</label>
+          </fieldset>
+          <div class="fila-campos">
+            <div class="campo">
+              <label for="c-nombre">Nombre</label>
+              <input id="c-nombre" name="nombre" autocomplete="name" required aria-describedby="e-c-nombre">
+              <p class="error-campo" id="e-c-nombre" hidden></p>
+            </div>
+            <div class="campo">
+              <label for="c-telefono">Teléfono <small>(opcional)</small></label>
+              <input id="c-telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="e-c-telefono">
+              <p class="error-campo" id="e-c-telefono" hidden></p>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="c-email">Correo electrónico</label>
+            <input id="c-email" name="email" type="email" autocomplete="email" required aria-describedby="e-c-email">
+            <p class="error-campo" id="e-c-email" hidden></p>
+          </div>
+          <div class="campo">
+            <label for="c-mensaje">Mensaje</label>
+            <textarea id="c-mensaje" name="mensaje" required aria-describedby="e-c-mensaje" placeholder="Por ejemplo: busco un disfraz de paje para un niño de 6 años para la cabalgata del 5 de enero"></textarea>
+            <p class="error-campo" id="e-c-mensaje" hidden></p>
+          </div>
+          <label class="check" style="margin-bottom:1.25rem"><input type="checkbox" id="c-acepto" aria-describedby="e-c-acepto"><span>Acepto la política de privacidad.</span></label>
+          <p class="error-campo" id="e-c-acepto" hidden style="margin-top:-.75rem;margin-bottom:1rem"></p>
+          <div class="acciones">
+            <button class="boton boton--principal" type="submit">Enviar mensaje</button>
+            <a class="boton boton--whatsapp" id="c-whatsapp" href="https://wa.me/34644352942" target="_blank" rel="noopener">Mejor por WhatsApp</a>
+          </div>
+        </form>
+        <div class="exito" id="exito" hidden tabindex="-1" role="status">
+          <h3>Mensaje recibido</h3>
+          <p>Gracias, <span id="exito-nombre"></span>. Te contestamos lo antes posible en horario de tienda. Si es urgente, escríbenos por WhatsApp.</p>
+          <p class="texto-suave" style="font-size:.85rem;margin:0">Demo: el mensaje no se ha enviado a ningún sitio.</p>
+        </div>
+      </section>
+
+      <aside class="ficha-tienda" id="visitanos" aria-labelledby="titulo-tienda">
+        <h2 id="titulo-tienda">Nuestra tienda en Triana</h2>
+        <p class="estado-tienda" data-estado-tienda>Horario de la tienda</p>
+        <table class="horario">
+          <caption class="visualmente-oculto">Horario de la tienda</caption>
+          <tr data-dias="1,2,3,4,5"><th scope="row">Lunes a viernes</th><td>10:00–13:45 y 17:00–19:45</td></tr>
+          <tr data-dias="6"><th scope="row">Sábado</th><td>10:00–13:45</td></tr>
+          <tr data-dias="0"><th scope="row">Domingo</th><td>Cerrado</td></tr>
+        </table>
+        <address style="font-style:normal">
+          <ul class="datos-contacto">
+            <li><b>Dónde</b><span>Calle Pureza, 74, 41010 Sevilla</span></li>
+            <li><b>Teléfono</b><a href="tel:+34954271687">954 27 16 87</a></li>
+            <li><b>WhatsApp</b><a href="https://wa.me/34644352942" target="_blank" rel="noopener">644 352 942</a></li>
+            <li><b>Correo</b><a href="mailto:info.martinflores@gmail.com">info.martinflores@gmail.com</a></li>
+          </ul>
+        </address>
+        <div class="mapa" style="min-height:260px;margin-bottom:1rem">
+          <iframe title="Mapa: Martín Flores, Calle Pureza 74, Sevilla" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+            src="https://maps.google.com/maps?q=Calle%20Pureza%2074%2C%2041010%20Sevilla&amp;z=16&amp;output=embed" style="min-height:260px"></iframe>
+        </div>
+        <a class="boton boton--principal boton--bloque" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Pureza+74+Sevilla" target="_blank" rel="noopener">Cómo llegar</a>
+        <p class="texto-suave" style="font-size:.88rem;margin-top:1rem">Recogida en tienda gratis: haz tu pedido online y pásate cuando te avisemos.</p>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="pie"></footer>
+
+  <script src="assets/js/productos.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/contacto.js"></script>
+</body>
+</html>

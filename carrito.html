@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tu carrito | Martín Flores, tienda de fiestas en Triana</title>
+  <meta name="description" content="Revisa tu pedido en Martín Flores: envío a toda España o recogida gratis en nuestra tienda de Triana.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#C8102E">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://www.martinfloressl.es">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Archivo (Google Fonts, licencia OFL), con el eje de anchura para los rótulos estrechos. Al publicar, se puede alojar en assets/ -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css">
+</head>
+<body>
+  <header class="cabecera"></header>
+
+  <main id="contenido" class="contenedor">
+    <nav class="migas" aria-label="Estás en"><ol><li><a href="index.html">Inicio</a></li><li aria-current="page">Carrito</li></ol></nav>
+
+    <h1 id="titulo-paso" tabindex="-1">Tu carrito</h1>
+    <ol class="pasos" aria-label="Pasos de la compra">
+      <li id="paso-1" aria-current="step">Carrito</li>
+      <li id="paso-2">Tus datos</li>
+      <li id="paso-3">Confirmación</li>
+    </ol>
+
+    <!-- Paso 1 y 2 comparten el resumen de la derecha -->
+    <div class="checkout" id="checkout">
+      <div>
+        <!-- Paso 1: carrito -->
+        <section class="panel" id="vista-carrito" aria-label="Artículos del carrito">
+          <ul class="lineas" id="lineas"></ul>
+          <div id="carrito-vacio" hidden style="text-align:center;padding:2rem 0">
+            <p style="font-size:1.2rem"><strong>Tu carrito está vacío.</strong></p>
+            <p class="texto-suave">Date una vuelta por la tienda: seguro que encuentras algo para tu próxima fiesta.</p>
+            <a class="boton boton--principal" href="categoria.html">Ir a la tienda</a>
+          </div>
+        </section>
+
+        <!-- Paso 2: datos -->
+        <section class="panel" id="vista-datos" hidden aria-labelledby="titulo-datos">
+          <h2 id="titulo-datos">¿Cómo quieres recibirlo?</h2>
+          <form id="form-datos" novalidate>
+            <fieldset class="opcion-entrega" style="border:0;padding:0;margin:0 0 1.5rem">
+              <legend class="visualmente-oculto">Forma de entrega</legend>
+              <label><input type="radio" name="entrega" value="recogida" checked>
+                <div><strong>Recogida en tienda (gratis)</strong><span>Calle Pureza, 74 (Triana). Te avisamos por WhatsApp cuando esté listo.</span></div></label>
+              <label><input type="radio" name="entrega" value="envio">
+                <div><strong>Envío a domicilio</strong><span>A toda España. <span id="texto-envio"></span></span></div></label>
+            </fieldset>
+
+            <h3>Tus datos</h3>
+            <div class="fila-campos">
+              <div class="campo">
+                <label for="nombre">Nombre y apellidos</label>
+                <input id="nombre" name="nombre" autocomplete="name" required aria-describedby="e-nombre">
+                <p class="error-campo" id="e-nombre" hidden></p>
+              </div>
+              <div class="campo">
+                <label for="telefono">Teléfono (WhatsApp)</label>
+                <input id="telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" required aria-describedby="e-telefono">
+                <p class="error-campo" id="e-telefono" hidden></p>
+              </div>
+            </div>
+            <div class="campo">
+              <label for="email">Correo electrónico</label>
+              <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="e-email">
+              <p class="error-campo" id="e-email" hidden></p>
+            </div>
+
+            <div id="bloque-direccion" hidden>
+              <h3>Dirección de envío</h3>
+              <div class="campo">
+                <label for="direccion">Calle, número y piso</label>
+                <input id="direccion" name="direccion" autocomplete="street-address" aria-describedby="e-direccion">
+                <p class="error-campo" id="e-direccion" hidden></p>
+              </div>
+              <div class="fila-campos">
+                <div class="campo">
+                  <label for="cp">Código postal</label>
+                  <input id="cp" name="cp" autocomplete="postal-code" inputmode="numeric" maxlength="5" aria-describedby="e-cp">
+                  <p class="error-campo" id="e-cp" hidden></p>
+                </div>
+                <div class="campo">
+                  <label for="ciudad">Población</label>
+                  <input id="ciudad" name="ciudad" autocomplete="address-level2" aria-describedby="e-ciudad">
+                  <p class="error-campo" id="e-ciudad" hidden></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="campo">
+              <label for="notas">Notas para la tienda <small>(opcional)</small></label>
+              <textarea id="notas" name="notas" placeholder="Por ejemplo: lo necesito para el sábado, es para un cumple de 7 años…"></textarea>
+            </div>
+            <label class="check" style="margin-bottom:1.5rem"><input type="checkbox" id="acepto" aria-describedby="e-acepto">
+              <span>He leído y acepto la política de privacidad.</span></label>
+            <p class="error-campo" id="e-acepto" hidden style="margin-top:-1rem;margin-bottom:1rem"></p>
+
+            <p class="texto-suave" style="font-size:.88rem">En esta demo no se cobra nada. En la web real, aquí iría el pago seguro (tarjeta o Bizum).</p>
+            <div class="acciones">
+              <button class="boton boton--borde" type="button" id="volver">← Volver al carrito</button>
+              <button class="boton boton--principal" type="submit">Confirmar pedido</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <aside class="panel resumen" aria-labelledby="titulo-resumen" id="resumen">
+        <h2 id="titulo-resumen">Resumen</h2>
+        <dl>
+          <dt>Subtotal</dt><dd id="r-subtotal">0,00 €</dd>
+          <dt>Entrega</dt><dd id="r-envio">Gratis</dd>
+          <dt class="total">Total</dt><dd class="total" id="r-total">0,00 €</dd>
+        </dl>
+        <div id="aviso-gratis" class="texto-suave" style="font-size:.88rem"></div>
+        <button class="boton boton--principal boton--bloque" type="button" id="continuar">Continuar con mis datos</button>
+        <a class="boton boton--whatsapp boton--bloque" id="pedir-whatsapp" style="margin-top:.6rem" href="https://wa.me/34644352942" target="_blank" rel="noopener">Hacer el pedido por WhatsApp</a>
+        <p class="texto-suave" style="font-size:.82rem;margin:.8rem 0 0">IVA incluido. Gastos de envío de ejemplo para la demo.</p>
+      </aside>
+    </div>
+
+    <!-- Paso 3: confirmación -->
+    <section class="confirmacion seccion" id="vista-confirmacion" hidden aria-labelledby="titulo-confirmacion" style="padding-top:1rem">
+      <div class="confirmacion__icono" id="icono-ok"></div>
+      <h2 id="titulo-confirmacion">Pedido recibido. Gracias.</h2>
+      <p>Tu número de pedido es <strong id="numero-pedido"></strong>. Te hemos enviado un resumen a <strong id="correo-pedido"></strong>.</p>
+      <p class="texto-suave" id="siguiente-paso"></p>
+      <div class="panel" style="text-align:left;margin:1.5rem 0">
+        <ul class="lineas" id="lineas-confirmadas"></ul>
+        <p style="display:flex;justify-content:space-between;font-weight:700;font-size:1.15rem;margin:1rem 0 0"><span>Total</span><span id="total-confirmado"></span></p>
+      </div>
+      <div class="acciones" style="justify-content:center">
+        <a class="boton boton--principal" href="index.html">Volver al inicio</a>
+        <a class="boton boton--whatsapp" id="whatsapp-pedido" href="https://wa.me/34644352942" target="_blank" rel="noopener">Escribir sobre mi pedido</a>
+      </div>
+      <p class="texto-suave" style="font-size:.85rem;margin-top:1.5rem">Demo: no se ha realizado ningún pedido real ni se ha enviado ningún correo.</p>
+    </section>
+  </main>
+
+  <footer class="pie"></footer>
+
+  <script src="assets/js/productos.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/carrito.js"></script>
+</body>
+</html>

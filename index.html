@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Martín Flores: tu tienda de fiestas en Triana | Disfraces, golosinas y piñatas</title>
+  <meta name="description" content="Disfraces, golosinas, piñatas y artículos de fiesta en nuestra tienda de Triana (Sevilla). Más de 60 años haciendo fiestas. Envío a toda España y recogida en tienda.">
+  <!-- Demo: quitar noindex al publicar como web oficial -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#C8102E">
+  <meta property="og:title" content="Martín Flores: tu tienda de fiestas en Triana">
+  <meta property="og:description" content="Disfraces, golosinas, piñatas y todo para tu fiesta. Más de 60 años en Triana.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://www.martinfloressl.es">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Archivo (Google Fonts, licencia OFL), con el eje de anchura para los rótulos estrechos. Al publicar, se puede alojar en assets/ -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css">
+  <!-- Datos estructurados: negocio local (Schema.org) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    "name": "Martín Flores S.L.",
+    "description": "Tienda de disfraces, golosinas, piñatas y artículos de fiesta en Triana desde 1948.",
+    "url": "https://www.martinfloressl.es/",
+    "telephone": "+34 954 27 16 87",
+    "email": "info.martinflores@gmail.com",
+    "foundingDate": "1948",
+    "priceRange": "€",
+    "address": { "@type": "PostalAddress", "streetAddress": "Calle Pureza, 74", "addressLocality": "Sevilla", "postalCode": "41010", "addressRegion": "Sevilla", "addressCountry": "ES" },
+    "areaServed": "ES",
+    "openingHoursSpecification": [
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"], "opens": "10:00", "closes": "13:45" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"], "opens": "17:00", "closes": "19:45" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "10:00", "closes": "13:45" }
+    ]
+  }
+  </script>
+</head>
+<body class="pagina-inicio">
+  <header class="cabecera"></header>
+
+  <main id="contenido">
+    <!-- Escaparate: buscar primero, fotos reales del catálogo al lado -->
+    <section class="escaparate" aria-labelledby="titulo-hero">
+      <div class="contenedor escaparate__grid">
+        <div>
+          <h1 id="titulo-hero">Tu tienda de fiestas <span>en Triana</span></h1>
+          <p class="escaparate__texto">Disfraces, golosinas, piñatas y todo para celebrar. La tienda de Calle Pureza de siempre, ahora también en el móvil.</p>
+          <form class="busqueda-grande" role="search" action="categoria.html">
+            <label class="visualmente-oculto" for="buscar-grande">¿Qué estás buscando?</label>
+            <input id="buscar-grande" name="q" type="search" placeholder="Rey Mago, piñata unicornio, chuches…" autocomplete="off">
+            <button type="submit">Buscar</button>
+          </form>
+          <p class="atajos">Lo más buscado ahora: <a href="categoria.html?c=navidad">Reyes y cabalgatas</a>, <a href="categoria.html?c=disfraces">disfraces infantiles</a>, <a href="categoria.html?c=pinatas">piñatas</a> y <a href="categoria.html?c=golosinas">chuches a granel</a>.</p>
+          <div class="datos-rapidos">
+            <span data-estado-tienda>Horario de la tienda</span>
+            <a class="js-whatsapp" href="https://wa.me/34644352942" target="_blank" rel="noopener">WhatsApp 644 352 942</a>
+          </div>
+        </div>
+        <!-- Las fotos las pone inicio.js con productos reales del catálogo -->
+        <div class="mosaico" id="mosaico" aria-label="Algunos productos de la tienda"></div>
+      </div>
+    </section>
+
+    <!-- Ventajas en texto llano -->
+    <section class="franja" aria-label="Cómo comprar">
+      <ul class="contenedor">
+        <li>Envío a toda España</li>
+        <li>Recogida gratis en Calle Pureza, 74</li>
+        <li>Te atendemos por <a class="js-whatsapp" href="https://wa.me/34644352942" target="_blank" rel="noopener">WhatsApp</a></li>
+      </ul>
+    </section>
+
+    <!-- Directorio de secciones con el número real de artículos -->
+    <section class="seccion" aria-labelledby="titulo-secciones">
+      <div class="contenedor">
+        <div class="cabecera-seccion">
+          <h2 id="titulo-secciones">Qué hay en la tienda</h2>
+          <p>Aquí tienes una selección. La web actual tiene muchos más (solo de disfraces, más de 1.200) y la tienda, todavía más.</p>
+        </div>
+        <ul class="directorio" id="directorio"></ul>
+      </div>
+    </section>
+
+    <!-- Favoritos -->
+    <section class="seccion seccion--gris" aria-labelledby="titulo-destacados">
+      <div class="contenedor">
+        <div class="cabecera-seccion">
+          <h2 id="titulo-destacados">Lo que más se lleva</h2>
+          <a class="enlace" href="categoria.html">Ver toda la tienda</a>
+        </div>
+        <ul class="rejilla rejilla--4" id="destacados"></ul>
+      </div>
+    </section>
+
+    <!-- Temporada de Reyes -->
+    <section class="reyes" aria-labelledby="titulo-reyes">
+      <div class="contenedor reyes__cabeza">
+        <h2 id="titulo-reyes">¿Sales en la cabalgata? <span>Caramelos, trajes y coronas.</span></h2>
+        <div>
+          <p>Trajes de rey y de paje, pelucas, coronas y caramelos para tirar. Si es para una carroza entera, escríbenos y te preparamos el pedido.</p>
+          <div class="acciones">
+            <a class="boton boton--claro" href="categoria.html?c=navidad">Ver Navidad y cabalgatas</a>
+            <a class="reyes__telefono js-whatsapp" data-texto="Hola, salimos en cabalgata y queremos pedir caramelos en cantidad" href="https://wa.me/34644352942" target="_blank" rel="noopener">Pedir en cantidad por WhatsApp</a>
+          </div>
+        </div>
+      </div>
+      <ul class="tira" id="tira-reyes" aria-label="Productos de Navidad y cabalgatas"></ul>
+    </section>
+
+    <!-- Reseñas reales de Google Maps (consultadas el 2026-12-21). Fragmentos literales, cada uno con enlace a la reseña en el perfil de su autor. -->
+    <section class="seccion" aria-labelledby="titulo-resenas">
+      <div class="contenedor resenas">
+        <div class="resenas__nota">
+          <h2 id="titulo-resenas">Lo que cuentan en Google</h2>
+          <p class="resenas__cifra"><b>4,9</b> de 5</p>
+          <p>Con <strong>643 opiniones</strong> en Google Maps. 574 de ellas, de cinco estrellas.</p>
+          <a class="boton boton--borde" href="https://www.google.com/maps/place/Martin+Flores+Articulos+Para+Disfraces/@37.3833816,-6.0006228,17z/data=!4m8!3m7!1s0xd126c1444500569:0xedf4a367175f4cf6!8m2!3d37.3833816!4d-6.0006228!9m1!1b1!16s%2Fg%2F1tdbs3mj" target="_blank" rel="noopener">Leer todas en Google</a>
+          <p class="resenas__fuente">Datos de Google Maps a 21 de diciembre de 2026.</p>
+        </div>
+        <ol class="resenas__lista">
+          <li class="resena">
+            <p class="resena__que">22 kits de ratón para un festival de Navidad</p>
+            <blockquote><p>«¡Atención al cliente inmejorable! Desde el primer momento resolviendo cualquier duda»</p></blockquote>
+            <p class="resena__pie"><span>Alicia G., diciembre de 2026</span><a href="https://www.google.com/maps/contrib/109525566499626658800/reviews" target="_blank" rel="noopener">Leer en Google<span class="visualmente-oculto"> la reseña de Alicia G.</span></a></p>
+          </li>
+          <li class="resena">
+            <p class="resena__que">Un autobús del Betis lleno de chuches, con envío</p>
+            <blockquote><p>«Pedi un autobus del Betis lleno de chuches, es chulisimo y super original y barato»</p></blockquote>
+            <p class="resena__pie"><span>María R., noviembre de 2026</span><a href="https://www.google.com/maps/contrib/103689000765809636243/reviews" target="_blank" rel="noopener">Leer en Google<span class="visualmente-oculto"> la reseña de María R.</span></a></p>
+          </li>
+          <li class="resena">
+            <p class="resena__que">La variedad de disfraces y el trato</p>
+            <blockquote><p>«Lo mejor es la atención: son encantadores, muy simpáticos y atentos»</p></blockquote>
+            <p class="resena__pie"><span>Ouissal E., diciembre de 2026</span><a href="https://www.google.com/maps/contrib/115697869394751290246/reviews" target="_blank" rel="noopener">Leer en Google<span class="visualmente-oculto"> la reseña de Ouissal E.</span></a></p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Visítanos -->
+    <section class="seccion seccion--gris" id="visitanos" aria-labelledby="titulo-visitanos">
+      <div class="contenedor visitanos">
+        <div class="ficha-tienda">
+          <h2 id="titulo-visitanos">Visítanos en Triana</h2>
+          <p class="barrio">Calle Pureza, 74, en Triana.</p>
+          <p class="estado-tienda" data-estado-tienda>Horario de la tienda</p>
+          <table class="horario">
+            <caption class="visualmente-oculto">Horario de la tienda</caption>
+            <tr data-dias="1,2,3,4,5"><th scope="row">Lunes a viernes</th><td>10:00–13:45 y 17:00–19:45</td></tr>
+            <tr data-dias="6"><th scope="row">Sábado</th><td>10:00–13:45</td></tr>
+            <tr data-dias="0"><th scope="row">Domingo</th><td>Cerrado</td></tr>
+          </table>
+          <a class="telefono-grande" href="tel:+34954271687" aria-label="Llamar a la tienda: 954 27 16 87">954 27 16 87</a>
+          <ul class="datos-contacto">
+            <li><b>WhatsApp</b><a class="js-whatsapp" href="https://wa.me/34644352942" target="_blank" rel="noopener">644 352 942</a></li>
+            <li><b>Dirección</b><span>Calle Pureza, 74, 41010 Sevilla</span></li>
+            <li><b>Correo</b><a href="mailto:info.martinflores@gmail.com">info.martinflores@gmail.com</a></li>
+          </ul>
+          <div class="acciones">
+            <a class="boton boton--negro" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Pureza+74+Sevilla" target="_blank" rel="noopener">Cómo llegar</a>
+            <a class="enlace" href="contacto.html">Escríbenos</a>
+          </div>
+        </div>
+        <div class="mapa">
+          <iframe title="Mapa: Martín Flores, Calle Pureza 74, Sevilla" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+            src="https://maps.google.com/maps?q=Calle%20Pureza%2074%2C%2041010%20Sevilla&amp;z=16&amp;output=embed"></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie"></footer>
+
+  <script src="assets/js/productos.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/inicio.js"></script>
+</body>
+</html>

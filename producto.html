@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- producto.js pone el título, la descripción y los datos Schema.org del producto -->
+  <title>Producto | Martín Flores, tu tienda de fiestas en Triana</title>
+  <meta name="description" content="Ficha de producto de Martín Flores: precio, disponibilidad, envío a toda España y recogida en nuestra tienda de Triana.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#C8102E">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://www.martinfloressl.es">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Archivo (Google Fonts, licencia OFL), con el eje de anchura para los rótulos estrechos. Al publicar, se puede alojar en assets/ -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css">
+</head>
+<body>
+  <header class="cabecera"></header>
+
+  <main id="contenido" class="contenedor">
+    <nav class="migas" aria-label="Estás en">
+      <ol><li><a href="index.html">Inicio</a></li><li><a href="categoria.html" id="miga-cat">Tienda</a></li><li aria-current="page" id="miga-producto">Producto</li></ol>
+    </nav>
+
+    <article class="ficha" id="ficha">
+      <div class="ficha__galeria">
+        <div class="ficha__foto"><img id="foto" src="assets/img/sin-foto.svg" alt="" width="480" height="600"></div>
+      </div>
+
+      <div class="ficha__info">
+        <span class="tarjeta__sub" id="sub"></span>
+        <h1 id="nombre">Cargando…</h1>
+        <a class="valoracion-resumen" href="#valoraciones" id="resumen-valoracion"></a>
+        <p class="ficha__precio" id="precio"></p>
+        <p class="ficha__stock" id="stock"></p>
+
+        <form id="form-compra" novalidate>
+          <fieldset class="opciones" id="bloque-tallas" hidden>
+            <legend>Elige talla <span class="texto-suave" style="font-weight:400">(¿dudas? te ayudamos por WhatsApp)</span></legend>
+            <div class="tallas" id="tallas"></div>
+            <p class="error-campo" id="error-talla" role="alert" hidden>Elige una talla para continuar.</p>
+          </fieldset>
+          <div class="ficha__compra">
+            <div class="cantidad">
+              <button type="button" data-paso="-1" aria-label="Quitar una unidad">−</button>
+              <input id="cantidad" type="number" min="1" max="99" value="1" inputmode="numeric" aria-label="Cantidad">
+              <button type="button" data-paso="1" aria-label="Añadir una unidad">+</button>
+            </div>
+            <button class="boton boton--principal" type="submit" id="boton-anadir">Añadir al carrito</button>
+            <a class="boton boton--whatsapp" id="consultar" href="https://wa.me/34644352942" target="_blank" rel="noopener">Consultar por WhatsApp</a>
+          </div>
+        </form>
+
+        <ul class="ficha__ventajas" id="ventajas"></ul>
+
+        <div class="ficha__descripcion">
+          <h2>Descripción</h2>
+          <p id="descripcion"></p>
+          <p class="texto-suave" style="font-size:.9rem">¿Lo necesitas para una fecha concreta o en cantidad? Escríbenos y te lo dejamos preparado en la tienda.</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- Valoraciones: se guardan en este navegador (demo). En la web real irán a WooCommerce. -->
+    <section class="seccion" id="valoraciones" aria-labelledby="titulo-valoraciones" style="padding-top:1rem">
+      <div class="cabecera-seccion"><div><h2 id="titulo-valoraciones">Qué opinan de este artículo</h2></div></div>
+      <div class="valoraciones">
+        <div>
+          <ul class="lista-opiniones" id="lista-opiniones"></ul>
+        </div>
+        <form class="panel" id="form-opinion" novalidate>
+          <h3>Deja tu valoración</h3>
+          <fieldset class="campo" style="border:0;padding:0">
+            <legend>Puntuación</legend>
+            <div class="selector-estrellas" id="estrellas">
+              <input type="radio" name="nota" id="n5" value="5"><label for="n5" title="5 estrellas">★<span class="visualmente-oculto">5 estrellas</span></label>
+              <input type="radio" name="nota" id="n4" value="4"><label for="n4" title="4 estrellas">★<span class="visualmente-oculto">4 estrellas</span></label>
+              <input type="radio" name="nota" id="n3" value="3"><label for="n3" title="3 estrellas">★<span class="visualmente-oculto">3 estrellas</span></label>
+              <input type="radio" name="nota" id="n2" value="2"><label for="n2" title="2 estrellas">★<span class="visualmente-oculto">2 estrellas</span></label>
+              <input type="radio" name="nota" id="n1" value="1"><label for="n1" title="1 estrella">★<span class="visualmente-oculto">1 estrella</span></label>
+            </div>
+            <p class="error-campo" id="error-nota" hidden>Elige una puntuación.</p>
+          </fieldset>
+          <div class="campo">
+            <label for="op-nombre">Tu nombre</label>
+            <input id="op-nombre" name="nombre" autocomplete="given-name" required aria-describedby="error-op-nombre">
+            <p class="error-campo" id="error-op-nombre" hidden>Escribe tu nombre.</p>
+          </div>
+          <div class="campo">
+            <label for="op-texto">Tu opinión</label>
+            <textarea id="op-texto" name="texto" required minlength="10" aria-describedby="error-op-texto"></textarea>
+            <p class="error-campo" id="error-op-texto" hidden>Cuéntanos un poco más (mínimo 10 caracteres).</p>
+          </div>
+          <button class="boton boton--principal" type="submit">Publicar valoración</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="seccion" aria-labelledby="titulo-relacionados" style="padding-top:0">
+      <div class="cabecera-seccion"><div><h2 id="titulo-relacionados">Completa tu fiesta</h2></div><a class="enlace" id="ver-seccion" href="categoria.html">Ver la sección</a></div>
+      <ul class="rejilla rejilla--4" id="relacionados"></ul>
+    </section>
+  </main>
+
+  <footer class="pie"></footer>
+
+  <script src="assets/js/productos.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/producto.js"></script>
+</body>
+</html>
