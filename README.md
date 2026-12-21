@@ -63,7 +63,7 @@ assets/js/productos.js     datos generados (no editar a mano)
 assets/js/config.js         URL y clave publicable de Supabase (vacío = sin cuentas)
 assets/js/cuentas.js        cuentas: botón, ventana de acceso, sesión, carrito, favoritos, pedidos
 assets/js/cuenta.js · panel.js   páginas Mi cuenta y Panel de la tienda
-assets/js/inicio.js · categoria.js · producto.js · carrito.js · contacto.js · pinata.js
+assets/js/inicio.js · categoria.js · producto.js · carrito.js · contacto.js · pinata.js · pinata3d.js
 supabase/esquema.sql        tablas y reglas de seguridad (pegar en el SQL Editor)
 supabase/LEEME.md           pasos para conectar Supabase y Google
 assets/img/                favicon e imagen de reserva (azulejo.svg y banderines.svg, sin uso)
@@ -95,7 +95,7 @@ El escaparate de una tienda de barrio, no una landing de startup. Revisado con l
 
 **Animación con el scroll** (solo CSS, `animation-timeline`): las columnas del mosaico se mueven a distinta velocidad, los nombres del directorio entran deslizándose, y la tira de Reyes avanza en horizontal. En Safari y Firefox todo se ve quieto y completo. Con «reducir movimiento» activado, no se anima nada.
 
-**Bienvenida con piñata** (solo en la portada, `assets/js/pinata.js`): capa a pantalla completa con una piñata redonda de papel rizado con el logo original en un medallón en el centro. Fondo gris claro con banderines y confeti suave. Se rompe con 6 golpes: cada uno la balancea como un péndulo, muestra un «¡PAM!» con trocitos de papel y hace crecer una grieta que nace donde se golpea (radios que se ramifican y anillos, por debajo del logo). Al final explota en confeti (canvas). Sale una vez por sesión (`sessionStorage`), con botón «Saltar» y Escape; `role="dialog"`, `aria-modal`, el resto de la página `inert` y el foco vuelve a `<main>` al cerrar.
+**Bienvenida con piñata en 3D** (solo en la portada, `assets/js/pinata.js` + `assets/js/pinata3d.js` con Three.js 0.170 desde jsDelivr): piñata 3D con sombreado por escalones y contorno de tinta (mismo diseño que la 2D: bandas de papel rizado, medallón festoneado con el logo, lazo y flecos), que cuelga girando despacio. **3 golpes**: péndulo, giro, aplastamiento, trocitos y grieta en 3D; al romperse se parte en trozos curvos, caen chuches, confeti y el medallón. Si no hay WebGL o no carga Three.js, sale la versión 2D (SVG) descrita a continuación, también con 3 golpes. Versión 2D: Fondo gris claro con banderines y confeti suave. Se rompe con 6 golpes: cada uno la balancea como un péndulo, muestra un «¡PAM!» con trocitos de papel y hace crecer una grieta que nace donde se golpea (radios que se ramifican y anillos, por debajo del logo). Al final explota en confeti (canvas). Sale una vez por sesión (`sessionStorage`), con botón «Saltar» y Escape; `role="dialog"`, `aria-modal`, el resto de la página `inert` y el foco vuelve a `<main>` al cerrar.
 
 **Reseñas en carrusel infinito** (`inicio.js` + CSS): la lista real con 5 estrellas amarillas por reseña; el JS añade copias ocultas (`aria-hidden` + `inert`) y la pista se mueve `translateX(-50%)` en bucle. Se para al pasar el ratón, con el foco dentro y con el botón «Pausar». Con «reducir movimiento», sin bucle: scroll lateral con las 3 reseñas.
 

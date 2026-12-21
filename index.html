@@ -43,7 +43,7 @@
 <body class="pagina-inicio">
   <!-- BIENVENIDA CON PIÑATA
        Capa a pantalla completa que tapa la portada hasta que se rompe la piñata
-       (6 golpes; cada golpe la balancea y le abre grietas al azar) o se pulsa «Saltar». Sale una vez por sesión (sessionStorage).
+       (3 golpes; piñata en 3D con WebGL —assets/js/pinata3d.js— y, si no hay WebGL, el dibujo SVG de abajo; cada golpe la balancea y le abre grietas) o se pulsa «Saltar». Sale una vez por sesión (sessionStorage).
        Empieza oculta: el script de justo debajo la enseña antes de pintar la
        página, así no hay parpadeo. Sin JavaScript, la web se ve normal.
        La lógica está en assets/js/pinata.js. -->
@@ -51,7 +51,7 @@
     <button class="bienvenida__saltar" type="button" aria-label="Saltar y entrar en la tienda">Saltar <span aria-hidden="true">×</span></button>
     <div class="bienvenida__contenido">
       <div class="pinata">
-        <button class="pinata__boton" type="button" aria-label="Golpear la piñata. Quedan 6 golpes">
+        <button class="pinata__boton" type="button" aria-label="Golpear la piñata. Quedan 3 golpes">
           <!-- Piñata redonda de papel rizado por capas, con luz y sombra para dar volumen,
                el logo original de Martín Flores en un medallón y flecos largos colgando.
                Las grietas aparecen golpe a golpe. -->
@@ -93,8 +93,8 @@
         </button>
       </div>
       <h2 class="bienvenida__titulo" id="bienvenida-titulo">¡Rompe la <span>piñata!</span></h2>
-      <p class="bienvenida__texto" id="bienvenida-texto">Dale 6 golpes y pasa a la tienda de fiestas de Triana.</p>
-      <ol class="pinata__golpes" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
+      <p class="bienvenida__texto" id="bienvenida-texto">Dale 3 golpes y pasa a la tienda de fiestas de Triana.</p>
+      <ol class="pinata__golpes" aria-hidden="true"><li></li><li></li><li></li></ol>
       <p class="pinata__mensaje" aria-live="polite">Pulsa la piñata para golpearla</p>
     </div>
   </div>
