@@ -84,7 +84,11 @@ El escaparate de una tienda de barrio, no una landing de startup. Revisado con l
 
 **Tipografía**: una sola familia, Archivo (Google Fonts, licencia OFL), con su eje de anchura. Estrecha y en mayúsculas para los rótulos y normal para leer. Se puede alojar en `assets/` al publicar.
 
-**Animación con el scroll** (solo CSS, `animation-timeline`): las columnas del mosaico se mueven a distinta velocidad, los nombres del directorio entran deslizándose, la tira de Reyes avanza en horizontal, y hay una barra de progreso arriba. En Safari y Firefox todo se ve quieto y completo. Con «reducir movimiento» activado, no se anima nada.
+**Animación con el scroll** (solo CSS, `animation-timeline`): las columnas del mosaico se mueven a distinta velocidad, los nombres del directorio entran deslizándose, y la tira de Reyes avanza en horizontal. En Safari y Firefox todo se ve quieto y completo. Con «reducir movimiento» activado, no se anima nada.
+
+**Bienvenida con piñata** (solo en la portada, `assets/js/pinata.js`): capa a pantalla completa con una piñata redonda de papel rizado con el logo original en un medallón en el centro. Fondo gris claro con banderines y confeti suave. Se rompe con 6 golpes: cada uno la balancea como un péndulo, muestra un «¡PAM!» con trocitos de papel y hace crecer una grieta que nace donde se golpea (radios que se ramifican y anillos, por debajo del logo). Al final explota en confeti (canvas). Sale una vez por sesión (`sessionStorage`), con botón «Saltar» y Escape; `role="dialog"`, `aria-modal`, el resto de la página `inert` y el foco vuelve a `<main>` al cerrar.
+
+**Reseñas en carrusel infinito** (`inicio.js` + CSS): la lista real con 5 estrellas amarillas por reseña; el JS añade copias ocultas (`aria-hidden` + `inert`) y la pista se mueve `translateX(-50%)` en bucle. Se para al pasar el ratón, con el foco dentro y con el botón «Pausar». Con «reducir movimiento», sin bucle: scroll lateral con las 3 reseñas.
 
 ## Para pasarla a web real
 
