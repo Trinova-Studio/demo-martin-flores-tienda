@@ -41,8 +41,10 @@ export function crearConfeti({ padre, max, geometria, escala = 1, colores }) {
   alfa.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aAlfa', alfa);
 
-  const mat = new THREE.MeshLambertMaterial({
-    side: THREE.DoubleSide, transparent: true, map: geometria ? null : texturaPapel(), vertexColors: !!geometria,
+  // Con color propio (caramelos): celofán que brilla. Con «colores»: papel satinado, que destella al girar
+  const mat = new THREE.MeshStandardMaterial({
+    side: THREE.DoubleSide, transparent: true, map: geometria ? null : texturaPapel(), vertexColors: !!geometria && !colores,
+    roughness: colores ? 0.42 : 0.2, metalness: colores ? 0.3 : 0, envMapIntensity: 1.2,
   });
   mat.onBeforeCompile = s => { // opacidad distinta para cada papelito
     s.vertexShader = 'attribute float aAlfa;\nvarying float vAlfa;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlfa = aAlfa;');
@@ -52,6 +54,7 @@ export function crearConfeti({ padre, max, geometria, escala = 1, colores }) {
   const malla = new THREE.InstancedMesh(geo, mat, max);
   malla.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   malla.frustumCulled = false;
+  malla.setColorAt(0, new THREE.Color(1, 1, 1)); // el color por copia existe desde el principio: no se recompila al primer golpe
   malla.count = 0;
   padre.add(malla);
 

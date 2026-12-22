@@ -29,7 +29,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* ---------- Carrusel infinito de reseñas ----------
      La lista real (ol) se queda tal cual para lectores de pantalla y teclado.
-     Se añaden copias ocultas (aria-hidden + inert, sin foco) hasta que media
+     Se añaden copias (aria-hidden y sin foco, pero con enlaces que se pueden
+     pulsar: con inert no respondían al clic) hasta que media
      pista cubra el ancho de la pantalla; la pista tiene dos mitades iguales y
      el CSS la mueve -50 % en bucle. La duración crece con el número de copias
      para que la velocidad sea siempre la misma (24 s por cada 3 reseñas). */
@@ -51,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
         copia.classList.add('resenas__lista--copia');
         copia.removeAttribute('aria-label');
         copia.setAttribute('aria-hidden', 'true');
-        copia.inert = true;
+        $$('a', copia).forEach(a => { a.tabIndex = -1; }); // sin foco, pero se pueden pulsar
         pista.append(copia);
       }
       pista.style.setProperty('--duracion', `${n * SEGUNDOS_POR_LISTA}s`);

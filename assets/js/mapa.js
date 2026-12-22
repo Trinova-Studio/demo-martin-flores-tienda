@@ -1,71 +1,209 @@
 /* =====================================================================
-   Mapa ilustrado de Triana (portada y contacto)
-   Las calles son las de verdad: trazos simplificados de OpenStreetMap
-   (© colaboradores de OpenStreetMap, licencia ODbL). El pin está en el
-   número 74 de la Calle Pureza. Al pulsarlo se abre la ficha con la
-   dirección, el estado y el horario.
+   Mapa de Triana (portada y contacto)
+   - Fondo: foto aérea real del PNOA (Instituto Geográfico Nacional,
+     CC BY 4.0 scne.es), guardada en assets/img/mapa-triana*.webp. No carga
+     nada de terceros ni pone cookies.
+   - Encima: calles y rutas a pie con coordenadas reales de OpenStreetMap
+     (© colaboradores de OpenStreetMap, ODbL), en píxeles de la foto grande.
+   - Se elige desde dónde se viene y el mapa encuadra y traza la ruta. Se
+     puede arrastrar y ampliar (botones, dos dedos o Ctrl + rueda). Con un
+     dedo en vertical se sigue bajando por la página.
    Uso: <div class="mapa" data-mapa></div>
    ===================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
-  const { TIENDA, $ } = window.MF;
-  const CALLES = {
-    grande: 'M137 -2L281 -203M549 871L492 795L368 647L334 610L244 544L168 501L75 463L-30 430L-71 410L-90 397L-151 338M-59 13L-56 18L-18 45L61 98L73 100M-43 -55L-37 -40L-39 -33L-57 3L-59 13M-498 -477L-479 -471L-438 -445L-326 -358L-227 -277L-152 -189L-43 -55M73 100L137 -2M743 164L853 287M476 -139L655 64M958 404L1002 456L1015 474M853 287L917 358M917 358L958 404M655 64L743 164',
-    media: 'M743 164L800 125M853 287L1026 156M762 74L898 253M958 404L1106 350M869 5L900 45M878 118L916 169M971 -81L955 -64L885 -7L848 19L700 114M73 100L89 104L111 116M685 675L492 795M409 338L459 282M206 270L156 376M159 245L206 270M669 686L723 794L725 809L746 852M103 475L8 607L-57 691L-77 714L-166 790L-233 857M50 641L-30 738M183 805L273 690M111 116L125 106L157 56M244 544L289 469M518 470L492 493L438 528M407 487L483 428M368 647L424 592M573 411L510 460M151 249L156 252M676 562L624 599M597 728L501 613L418 500L341 408L303 377L259 347L216 410M236 846L93 734L118 700L88 671M273 690L186 622M848 19L823 -13M-39 -33L-25 -52M281 188L305 150M-99 308L-33 374M281 188L225 276L220 279L206 270M-52 262L21 322L156 376L303 461L353 502L380 534L474 661L553 755M68 106L73 100M216 410L217 416L168 501M296 457L409 338M409 338L685 675M685 675L731 644M88 671L50 641M184 27L160 -2L87 -48L33 -87L12 -124L-28 -173L-31 -185L-38 -195L-117 -260L-228 -389L-250 -420L-320 -498L-385 -559L-413 -630L-430 -735L-470 -730M157 56L167 51L175 51L198 61L414 240L470 292L517 343L566 403L840 807L844 827L832 909M111 116L132 134L247 168L271 180L300 206L409 338M289 469L296 457',
-    peque: 'M878 68L989 185M1022 160L1003 129L992 104L944 18L943 13M915 -31L943 13M885 -7L839 -69L831 -105L842 -133M161 142L150 179L172 218L109 357M-249 186L-189 141L-152 127L-124 96L-68 20L-59 13M101 33L90 48L92 53M800 125L878 68M878 68L919 28L943 13L969 1L1003 -18L1007 -12L1032 -32L1056 -59M992 104L949 143L865 211M-383 -271L-342 -218L-297 -148L-251 -87L-192 -2L-170 48L-152 127L-81 191L-46 226M91 81L140 15L145 4M91 81L92 95L97 102L106 105L115 103L120 99M92 53L78 72L80 73M101 33L130 -6M78 72L61 77L60 93M-158 319L-139 317L-126 308L-42 230L-24 211L42 127L42 122L54 111L56 98',
-  };
-  const RIO = 'M205 -40L245 30L345 112L455 205L520 262L572 325L610 392L659 445L776 614L830 690L940 690L940 546L755 302L690 215L610 135L500 45L400 -40Z';
+  const { $, $$ } = window.MF;
+  const AN = 2880, AL = 2040;                 // tamaño de la foto grande
+  const TIENDA = [1348, 864];
+  const FOTO = 'assets/img/mapa-triana-1440.webp', FOTO_GRANDE = 'assets/img/mapa-triana.webp';
+  const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  document.querySelectorAll('[data-mapa]').forEach((caja, n) => {
+  const PUREZA = 'L838 451L845 453L858 467L867 474L877 480L921 492L1052 533L1076 543L1090 551L1105 563L1134 590L1301 792L1355 858';
+  const RUTAS = [
+    { nombre: 'Puente de Triana', min: 7, metros: 510, origen: 'Puente de Isabel II, Sevilla', desde: [1047, 64], pasos: 'Cruza el puente hasta la plaza del Altozano y entra en la Calle Pureza.',
+      d: `M1047 64L894 279L885 297L818 394L809 388L806 394L812 398L810 414L817 427L810 435${PUREZA}` },
+    { nombre: 'Metro Plaza de Cuba', min: 8, metros: 600, origen: 'Metro Plaza de Cuba, Sevilla', desde: [1610, 1931], pasos: 'Ve por Gonzalo Segovia y Fortaleza hasta la Calle Troya, y de ahí a la Calle Pureza.',
+      d: 'M1610 1931L1660 1899L1648 1879L1671 1863L1683 1860L1767 1802L1773 1799L1767 1787L1756 1750L1752 1722L1753 1703L1756 1683L1766 1644L1777 1617L1797 1593L1816 1577L1784 1513L1781 1490L1740 1404L1698 1324L1723 1307L1629 1190L1467 993L1455 979L1414 929L1355 858' },
+    { nombre: 'Parking Mercado de Triana', min: 5, metros: 390, origen: 'Parking Mercado de Triana, Sevilla', desde: [892, 311], pasos: 'Sal a la plaza del Altozano y entra en la Calle Pureza.',
+      d: `M892 311L890 306L888 298L851 351L818 397L813 408L815 420L817 427L810 435${PUREZA}` },
+  ];
+  // [nombre, x, y, lado del rótulo respecto al punto]
+  const LUGARES = [
+    ['Capilla de los Marineros', 1272, 696, 'izq'], ['Santa Ana', 1384, 1005, 'der'], ['Mercado de Triana', 760, 267, 'izq'],
+    ['Plaza de toros', 1803, 210, 'izq'], ['Torre del Oro', 2228, 1121, 'izq'],
+  ];
+  const CALLES = [
+    ['Calle Pureza', 'M921 492L1052 533L1090 551L1134 590L1301 792L1467 994L1629 1190L1723 1307', '4%', -13],
+    ['Calle Betis', 'M1141 505L1308 643L1394 722L1490 828L1551 904L1700 1123L1793 1261L1946 1488', '14%', -9],
+    ['Rodrigo de Triana', 'M672 738L707 767L841 820L1006 903L1139 980L1215 1043L1323 1180L1400 1286L1521 1429', '20%', 18],
+    ['Pagés del Corro', 'M567 902L629 933L833 1001L932 1041L1048 1107L1185 1208L1333 1382L1521 1617', '14%', 18],
+    ['San Jacinto', 'M462 760L551 690L616 630L655 585L713 513L766 448', '8%', -9],
+  ];
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  $$('[data-mapa]').forEach((caja, n) => {
     const id = `mapa${n}`;
     caja.innerHTML = `
-      <svg class="mapa__dibujo" viewBox="0 0 900 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-        <defs>
-          <path id="${id}-pureza" d="M430 366L690 685"/><path id="${id}-pureza2" d="M118 121L262 176L300 206L404 330"/>
-          <path id="${id}-betis" d="M600 443L835 797"/><path id="${id}-rodrigo" d="M160 377L303 461L353 502L474 661"/>
-          <path id="${id}-pages" d="M80 465L244 544L368 647"/><path id="${id}-rio" d="M470 160L640 320L860 610"/><path id="${id}-jacinto" d="M-60 247L42 125"/>
-        </defs>
-        <rect width="900" height="640" fill="#EFEFF1"/>
-        <path d="${RIO}" fill="#D3DAE1"/>
-        <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
-          <path d="${CALLES.peque}" stroke-width="9"/><path d="${CALLES.media}" stroke-width="13"/><path d="${CALLES.grande}" stroke-width="22"/>
-        </g>
-        <path class="mapa__pureza" d="M73 100L111 116L132 134L271 180L300 206L409 338L685 675" pathLength="1" fill="none" stroke="#C8102E" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
-        <g class="mapa__hito"><path d="M437 518L496 484L512 470L487 439L453 458L419 482Z" fill="#BFC1C8" stroke="none" stroke-linejoin="round"/></g>
-        <g class="mapa__hito"><path d="M384 295L366 274L395 254L410 273Z" fill="#BFC1C8" stroke="none" stroke-linejoin="round"/></g>
-        <g class="mapa__rotulos">
-          <text dy="-13"><textPath href="#${id}-pureza2" startOffset="4%">Calle Pureza</textPath></text>
-          <text dy="21"><textPath href="#${id}-betis" startOffset="8%">Calle Betis</textPath></text>
-          <text dy="22"><textPath href="#${id}-rodrigo" startOffset="2%">Rodrigo de Triana</textPath></text>
-          <text dy="21"><textPath href="#${id}-pages" startOffset="4%">Pagés del Corro</textPath></text>
-          <text class="mapa__rio" dy="6"><textPath href="#${id}-rio" startOffset="8%">Guadalquivir</textPath></text>
-          <text x="522" y="500">Santa Ana</text>
-          <text x="352" y="246" text-anchor="end">Capilla de los Marineros</text>
-          <text x="96" y="76">Altozano</text>
-        </g>
-      </svg>
-      <button class="mapa__pin" type="button" aria-expanded="false" aria-controls="${id}-ficha" aria-label="Martín Flores, Calle Pureza 74: ver dirección y horario">
-        <span class="mapa__pulso" aria-hidden="true"></span><span class="mapa__pulso" aria-hidden="true"></span>
-        <svg viewBox="0 0 64 80" aria-hidden="true"><path d="M32 78C24 64 4 50 4 30a28 28 0 0 1 56 0c0 20-20 34-28 48Z" fill="#C8102E" stroke="#fff" stroke-width="4"/><path d="M32 13l5 10.6 11.6 1.5-8.500 8 2.200 11.5L32 39l-10.300 5.600 2.200-11.5-8.500-8L27 23.600Z" fill="#fff"/></svg>
-      </button>
-      <div class="mapa__ficha" id="${id}-ficha" hidden>
-        <p class="mapa__nombre">Calle Pureza, 74</p>
-        <p data-estado-tienda></p>
-        <p>Lunes a viernes, 10:00–13:45 y 17:00–19:45<br>Sábado, 10:00–13:45</p>
-        <a class="boton boton--principal boton--peq" href="${TIENDA.mapa}" target="_blank" rel="noopener">Cómo llegar</a>
+      <div class="mapa__vista">
+        <div class="mapa__plano" aria-hidden="true">
+          <img src="${FOTO}" alt="" width="${AN}" height="${AL}" loading="lazy" decoding="async" draggable="false">
+          <svg viewBox="0 0 ${AN} ${AL}" focusable="false">
+            <path class="mapa__borde"/><path class="mapa__ruta" pathLength="1"/>
+            ${CALLES.map(([t, d, en, dy], i) => `<path id="${id}-c${i}" d="${d}" fill="none"/><text class="mapa__calle" style="--dy:${dy}"><textPath href="#${id}-c${i}" startOffset="${en}">${t}</textPath></text>`).join('')}
+            <path id="${id}-rio" d="M1290 340L1560 590L1790 900L2010 1230" fill="none"/><text class="mapa__rio"><textPath href="#${id}-rio" startOffset="6%">Guadalquivir</textPath></text>
+          </svg>
+        </div>
+        <div class="mapa__lugares" aria-hidden="true">
+          ${LUGARES.map(([t, , , lado]) => `<span class="mapa__lugar mapa__lugar--${lado}"><span class="mapa__texto">${t}</span></span>`).join('')}
+          <span class="mapa__origen"><span class="mapa__texto"></span></span>
+        </div>
+        <button class="mapa__pin" type="button" aria-expanded="false" aria-controls="${id}-ficha" aria-label="Martín Flores, Calle Pureza 74: ver dirección y horario">
+          <span class="mapa__disco"><img src="assets/img/iconos/pinatas.webp" alt=""></span>
+          <span class="mapa__rotulo" aria-hidden="true">Martín Flores</span>
+        </button>
+        <div class="mapa__zoom">
+          <button type="button" data-zoom="1.5" aria-label="Acercar el mapa">+</button><button type="button" data-zoom="0.6667" aria-label="Alejar el mapa">−</button>
+        </div>
+        <div class="mapa__ficha" id="${id}-ficha" hidden>
+          <p class="mapa__nombre">Calle Pureza, 74</p>
+          <p data-estado-tienda></p>
+          <p>Lunes a viernes, 10:00–13:45 y 17:00–19:45<br>Sábado, 10:00–13:45</p>
+        </div>
+        <p class="mapa__credito">Foto: <a href="https://pnoa.ign.es/" target="_blank" rel="noopener">PNOA, CC BY 4.0 scne.es</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>
       </div>
-      <a class="mapa__credito" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>`;
+      <div class="mapa__guia">
+        <p class="mapa__pregunta" id="${id}-desde">¿Desde dónde vienes?</p>
+        <div class="mapa__rutas" role="group" aria-labelledby="${id}-desde">
+          ${RUTAS.map((r, i) => `<button type="button" aria-pressed="false" data-ruta="${i}"><b>${r.nombre}</b><span>${r.min} min a pie</span></button>`).join('')}
+        </div>
+        <p class="mapa__pasos" aria-live="polite"></p>
+      </div>`;
 
-    const pin = $('.mapa__pin', caja), ficha = $('.mapa__ficha', caja);
-    const ver = abierta => {
+    const vista = $('.mapa__vista', caja), plano = $('.mapa__plano', caja), foto = $('img', plano), pin = $('.mapa__pin', caja), ficha = $('.mapa__ficha', caja);
+    const origen = $('.mapa__origen', caja), trazo = $('.mapa__ruta', caja), borde = $('.mapa__borde', caja), pasos = $('.mapa__pasos', caja);
+    const lugares = $$('.mapa__lugar', caja);
+    const puntos = [...lugares.map((el, i) => [el, LUGARES[i][1], LUGARES[i][2]]), [pin, ...TIENDA]];
+    let ruta = RUTAS[0], v = { x: TIENDA[0], y: TIENDA[1], k: 0.4 }, animacion = 0, tocado = false;
+
+    /* ---------- Vista: centro (x, y) en píxeles de la foto y escala k ---------- */
+    const minimo = () => Math.max(vista.clientWidth / AN, vista.clientHeight / AL);
+    const ajustar = q => {
+      const k = lim(q.k, minimo(), 1.1), mw = vista.clientWidth / 2 / k, mh = vista.clientHeight / 2 / k;
+      return { k, x: lim(q.x, mw, AN - mw), y: lim(q.y, mh, AL - mh) };
+    };
+    function pintar() {
+      const w = vista.clientWidth, h = vista.clientHeight, tx = w / 2 - v.x * v.k, ty = h / 2 - v.y * v.k;
+      plano.style.transform = `translate(${tx}px, ${ty}px) scale(${v.k})`;
+      plano.style.setProperty('--k', v.k);
+      for (const [el, x, y] of puntos) el.style.transform = `translate(${tx + x * v.k}px, ${ty + y * v.k}px)`;
+      // Un rótulo que no cabe entero se esconde
+      lugares.forEach((el, i) => {
+        const [, x, y, lado] = LUGARES[i], px = tx + x * v.k, py = ty + y * v.k, a = el.firstElementChild.offsetWidth + 16;
+        const x0 = lado === 'izq' ? px - a : px - 6, x1 = lado === 'izq' ? px + 6 : px + a;
+        el.classList.toggle('mapa__lugar--fuera', x0 < 4 || x1 > w - 4 || py < 16 || py > h - 34 || (x1 > w - 64 && py < 118));
+      });
+      origen.style.transform = `translate(${tx + ruta.desde[0] * v.k}px, ${ty + ruta.desde[1] * v.k}px)`;
+      // La foto grande solo se pide si de verdad hace falta más detalle
+      if (v.k * Math.min(devicePixelRatio || 1, 2) > 0.95 && !foto.dataset.grande) {
+        foto.dataset.grande = '1';
+        const g = new Image(); g.onload = () => { foto.src = g.src; }; g.src = FOTO_GRANDE;
+      }
+    }
+    function ir(meta, suave = true) {
+      cancelAnimationFrame(animacion);
+      meta = ajustar(meta);
+      if (!suave || reducido) { v = meta; pintar(); return; }
+      const a = { ...v }, t0 = performance.now();
+      const paso = t => {
+        const p = lim((t - t0) / 700, 0, 1), e = 1 - (1 - p) ** 3;
+        v = { x: a.x + (meta.x - a.x) * e, y: a.y + (meta.y - a.y) * e, k: a.k * (meta.k / a.k) ** e };
+        pintar();
+        if (p < 1) animacion = requestAnimationFrame(paso);
+      };
+      animacion = requestAnimationFrame(paso);
+    }
+    function encuadrar(suave) {
+      const [x, y] = ruta.desde, w = vista.clientWidth, h = vista.clientHeight, dx = x - TIENDA[0], dy = y - TIENDA[1];
+      // Lo que ocupan en pantalla el pin y la salida con su rótulo; arriba a la derecha están los botones
+      const anchoPin = 50 + $('.mapa__rotulo', caja).offsetWidth, anchoOrigen = 20 + origen.firstElementChild.offsetWidth;
+      const hueco = dy < 0 ? [0, 62] : [62, 0];
+      const xs = ruta.d.match(/[ML]\d+/g).map(t => +t.slice(1) - TIENDA[0]), xMin = Math.min(...xs), xMax = Math.max(...xs);
+      let k = 0.75, a, b, c, d;
+      for (; k > 0.2; k -= 0.01) {
+        a = Math.min(-44, xMin * k - 14) - 10; b = Math.max(anchoPin + hueco[0], dx * k + anchoOrigen + hueco[1], xMax * k + 10) + 8;
+        c = Math.min(-88, dy * k - 18) - 12; d = Math.max(14, dy * k + 18) + 30;
+        if (b - a <= w && d - c <= h) break;
+      }
+      ir({ k, x: TIENDA[0] + (a + b) / 2 / k, y: TIENDA[1] + (c + d) / 2 / k }, suave);
+    }
+
+    /* ---------- Rutas ---------- */
+    function elegir(i, suave) {
+      ruta = RUTAS[i];
+      $$('[data-ruta]', caja).forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+      trazo.setAttribute('d', ruta.d); borde.setAttribute('d', ruta.d);
+      origen.firstElementChild.textContent = ruta.nombre;
+      origen.classList.toggle('mapa__origen--abajo', ruta.desde[1] > TIENDA[1]); // rótulo por encima, sin tapar el crédito
+      const enlace = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(ruta.origen)}&destination=${encodeURIComponent('Calle Pureza 74, 41010 Sevilla')}&travelmode=walking`;
+      pasos.innerHTML = `${ruta.pasos} Son unos ${ruta.metros} metros. <a href="${enlace}" target="_blank" rel="noopener">Abrir la ruta en Google Maps</a>`;
+      if (suave) { caja.classList.remove('mapa--visto'); void trazo.getBoundingClientRect(); caja.classList.add('mapa--visto'); }
+      // El rótulo de un lugar se quita si coincide con la salida
+      $$('.mapa__lugar', caja).forEach(el => { el.hidden = ruta.nombre.includes(el.textContent); });
+      encuadrar(suave);
+    }
+    $$('[data-ruta]', caja).forEach((b, i) => b.addEventListener('click', () => { tocado = false; ver(false); elegir(i, true); }));
+
+    /* ---------- Arrastrar y ampliar ---------- */
+    const dedos = new Map();
+    const zoom = (f, cx = vista.clientWidth / 2, cy = vista.clientHeight / 2, suave) => {
+      tocado = true;
+      const k = lim(v.k * f, minimo(), 1.1), dx = cx - vista.clientWidth / 2, dy = cy - vista.clientHeight / 2;
+      ir({ k, x: v.x + dx / v.k - dx / k, y: v.y + dy / v.k - dy / k }, suave);
+    };
+    $$('[data-zoom]', caja).forEach(b => b.addEventListener('click', () => zoom(+b.dataset.zoom, undefined, undefined, true)));
+    vista.addEventListener('wheel', e => {
+      if (!e.ctrlKey) return; // la rueda sola sigue bajando la página
+      e.preventDefault();
+      const r = vista.getBoundingClientRect();
+      zoom(Math.exp(-e.deltaY * 0.004), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    vista.addEventListener('pointerdown', e => {
+      if (e.target.closest('button, a, .mapa__ficha') || e.button) return;
+      cancelAnimationFrame(animacion);
+      dedos.set(e.pointerId, [e.clientX, e.clientY]);
+      vista.setPointerCapture(e.pointerId);
+      vista.classList.add('mapa__vista--arrastra');
+    });
+    vista.addEventListener('pointermove', e => {
+      const antes = dedos.get(e.pointerId);
+      if (!antes) return;
+      const ahora = [e.clientX, e.clientY], otro = [...dedos].find(([k]) => k !== e.pointerId)?.[1];
+      dedos.set(e.pointerId, ahora);
+      tocado = true;
+      const reparto = otro ? 2 : 1;
+      ir({ k: v.k, x: v.x - (ahora[0] - antes[0]) / v.k / reparto, y: v.y - (ahora[1] - antes[1]) / v.k / reparto }, false);
+      if (otro) {
+        const d = p => Math.hypot(p[0] - otro[0], p[1] - otro[1]) || 1, r = vista.getBoundingClientRect();
+        zoom(d(ahora) / d(antes), (ahora[0] + otro[0]) / 2 - r.left, (ahora[1] + otro[1]) / 2 - r.top);
+      }
+    });
+    const suelta = e => { dedos.delete(e.pointerId); if (!dedos.size) vista.classList.remove('mapa__vista--arrastra'); };
+    vista.addEventListener('pointerup', suelta);
+    vista.addEventListener('pointercancel', suelta);
+
+    /* ---------- Ficha de la tienda ---------- */
+    function ver(abierta) {
       ficha.hidden = !abierta;
       pin.setAttribute('aria-expanded', abierta);
       if (abierta) $('[data-estado-tienda]', ficha).textContent = window.MF.estadoTienda().texto;
-    };
+    }
     pin.addEventListener('click', () => ver(ficha.hidden));
     caja.addEventListener('keydown', e => { if (e.key === 'Escape' && !ficha.hidden) { ver(false); pin.focus(); } });
-    document.addEventListener('click', e => { if (!ficha.hidden && !caja.contains(e.target)) ver(false); });
-    // La Calle Pureza se traza cuando el mapa entra en pantalla
-    new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { caja.classList.add('mapa--visto'); o.disconnect(); } }), { threshold: 0.3 }).observe(caja);
+    document.addEventListener('click', e => { if (!ficha.hidden && !vista.contains(e.target)) ver(false); });
+
+    elegir(0, false);
+    new ResizeObserver(() => { if (vista.clientWidth) tocado ? ir(v, false) : encuadrar(false); }).observe(vista);
+    // La ruta se traza cuando el mapa entra en pantalla
+    new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { caja.classList.add('mapa--visto'); o.disconnect(); } }), { threshold: 0.3 }).observe(vista);
   });
 });

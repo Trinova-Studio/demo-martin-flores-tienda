@@ -64,24 +64,46 @@
   boton.addEventListener('click', e => {
     if (cerrada || cargando || golpes >= GOLPES) return;
     golpes++;
-    casillas[golpes - 1]?.classList.add('dado');
-    mensaje.textContent = MENSAJES[golpes - 1];
     const quedan = GOLPES - golpes;
     boton.setAttribute('aria-label', quedan ? `Golpear la piñata. Quedan ${quedan} golpe${quedan > 1 ? 's' : ''}` : 'Piñata rota');
-    suena(golpes >= GOLPES);
 
     const caja = boton.getBoundingClientRect();
     const conRaton = e.detail > 0; // con teclado, detail es 0
     const p = conRaton ? { x: e.clientX, y: e.clientY }
       : { x: caja.left + caja.width * (0.3 + Math.random() * 0.4), y: caja.top + caja.height * (0.4 + Math.random() * 0.3) };
 
-    if (motor) Object.assign(p, motor.golpe({ ...p, conRaton, numero: golpes }));
-    else golpeImagen(p, caja);
-    if (golpes >= GOLPES) setTimeout(romper, reducido ? 350 : 300);
+    // El palo tarda un instante en llegar: lo demás ocurre cuando toca
+    const este = golpes, llega = motor ? motor.retardo : reducido ? 0 : 200;
+    if (!reducido) silba(llega / 1000);
+    if (motor) motor.golpe({ ...p, conRaton, numero: este });
+    else if (!reducido) paloImagen(p, caja, llega);
+    setTimeout(() => {
+      if (cerrada) return;
+      casillas[este - 1]?.classList.add('dado');
+      mensaje.textContent = MENSAJES[este - 1];
+      suena(este >= GOLPES, este);
+      if (!motor) golpeImagen(p, caja, este);
+    }, llega);
+    if (golpes >= GOLPES) setTimeout(romper, llega + (reducido ? 350 : 480));
   });
 
   /* ---------- Reserva sin WebGL: la imagen se balancea y se agrieta ---------- */
-  function golpeImagen(p, caja) {
+  function paloImagen(p, caja, llega) { // el palo entra girando, da y se va
+    const el = document.createElement('i'), izq = p.x < caja.left + caja.width / 2, s = izq ? 1 : -1;
+    el.className = 'palo';
+    el.style.cssText = `left:${p.x}px;top:${p.y}px`;
+    document.body.append(el);
+    const g = a => `rotate(${s * a}deg)`;
+    el.animate([{ transform: g(-35), opacity: 0 }, { transform: g(-20), opacity: 1, offset: 0.12 }, { transform: g(-48), opacity: 1, offset: 0.2 }, { transform: g(56), opacity: 1, offset: 0.36, easing: 'ease-out' }, { transform: g(10), opacity: 0 }],
+      { duration: llega / 0.36, easing: 'ease-in' }).onfinish = () => el.remove();
+  }
+  // Relleno: papelillos y caramelos que siguen cayendo por la grieta hasta que se rompe
+  function goteo(p) {
+    if (cerrada || foto.parentElement.style.visibility === 'hidden') return;
+    papelillos(p.x, p.y + 6, 2, 1.2);
+    setTimeout(goteo, 260, p);
+  }
+  function golpeImagen(p, caja, golpes) {
     // Las grietas dibujadas se reparten entre los golpes que haya
     const rajas = capa.querySelectorAll('.pinata__raja');
     // …y nacen donde se ha dado el primer golpe (el dibujo está centrado en 205,190 de 400)
@@ -92,9 +114,11 @@
     }
     rajas.forEach((r, i) => { if (i < Math.ceil(rajas.length * golpes / GOLPES)) r.classList.add('visible'); });
     if (reducido) return;
-    const a = (p.x < caja.left + caja.width / 2 ? -1 : 1) * (6 + golpes);
+    const a = (p.x < caja.left + caja.width / 2 ? -1 : 1) * (12 + golpes * 4);
     foto.parentElement.animate([0, a, -a * 0.6, a * 0.35, -a * 0.15, 0].map(g => ({ transform: `rotate(${g}deg)` })), { duration: 1500, easing: 'ease-in-out', composite: 'add' });
-    papelillos(p.x, p.y, 16, 6);
+    capa.querySelector('.bienvenida__contenido').animate([0, 1, -0.7, 0.5, -0.3, 0].map(k => ({ transform: `translate(${k * (9 + golpes * 3)}px, ${-k * 5}px)` })), { duration: 380 });
+    papelillos(p.x, p.y, 26 + golpes * 8, 9);
+    goteo(p);
   }
   function papelillos(x, y, total, fuerza) {
     for (let i = 0; i < total; i++) {
@@ -119,14 +143,23 @@
     sonido.querySelector('span').textContent = activo ? 'sí' : 'no';
     if (activo) { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); suena(false); }
   });
-  function suena(final) {
+  function silba(dura) { // el palo cortando el aire
+    if (!audio || sonido.getAttribute('aria-pressed') !== 'true') return;
+    const t = audio.currentTime, b = audio.createBuffer(1, audio.sampleRate * dura, audio.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (i / d.length) ** 3;
+    const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    s.buffer = b; f.type = 'bandpass'; f.Q.value = 1.4; g.gain.value = 0.35;
+    f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(1500, t + dura);
+    s.connect(f).connect(g).connect(audio.destination); s.start(t);
+  }
+  function suena(final, numero = 1) {
     if (!audio || sonido.getAttribute('aria-pressed') !== 'true') return;
     const t = audio.currentTime;
     // Golpe sordo de cartón
     const o = audio.createOscillator(), go = audio.createGain();
-    o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.16);
-    go.gain.setValueAtTime(0.5, t); go.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-    o.connect(go).connect(audio.destination); o.start(t); o.stop(t + 0.22);
+    o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.2);
+    go.gain.setValueAtTime(0.65 + numero * 0.08, t); go.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(go).connect(audio.destination); o.start(t); o.stop(t + 0.32);
     // Papel que cruje
     const dura = final ? 0.9 : 0.22, b = audio.createBuffer(1, audio.sampleRate * dura, audio.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() < 0.25 ? Math.random() * 2 - 1 : 0) * (1 - i / d.length) ** 2;

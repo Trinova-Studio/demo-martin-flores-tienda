@@ -14,6 +14,20 @@
    - Confeti: el GLB trae ~340 puntos situados justo en las juntas
      (Rig.grietas). Se emite desde los que están abiertos, en la dirección
      en la que mira la superficie: sale por la grieta y hacia fuera.
+   - Relleno: por las grietas no se ve negro, sino papelillos y caramelos
+     (función relleno del sombreador). En cada boca asoman caramelos de
+     verdad, pegados al hueso, que se sueltan de uno en uno; mientras tanto
+     va cayendo confeti (ver «Bocas»).
+   - Materiales: papel de seda con sus cortes, arrugas y relieve
+     (papel.webp y papel-relieve.webp, de scripts/papel_textura.py), oro en
+     crin y pezuñas, ojos de cristal, cuerda y madera con fibra. La luz es un
+     pequeño estudio propio (función estudio) más un sol con sombras.
+   - Palo: no se ve hasta que se golpea. Entonces coge impulso, entra
+     girando desde el lado del clic, da en ese punto (ahí ocurre el golpe) y
+     rebota. Deja una estela mientras corre.
+   - Golpe: todo se congela un instante con el palo hundido (PAUSA), el
+     cuerpo se abolla en ese punto (uHunde), la escena tiembla y se acerca, y
+     saltan polvo, flecos arrancados y confeti. Cada golpe pega más fuerte.
    - Rotura: los huesos se sueltan del esqueleto y cada trozo vuela con su
      propia velocidad, con caramelos y mucho confeti.
    ===================================================================== */
@@ -22,15 +36,40 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { crearConfeti } from './confeti3d.js';
 
 const MODELO = new URL('../modelos/pinata.glb', import.meta.url).href;
-const COLORES = ['#FF5470', '#FFB81C', '#1F3FE0', '#0FA37F', '#5C7BFF'];
+const TEXTURA = n => new URL(`../modelos/${n}.webp`, import.meta.url).href;
+const COLORES = ['#EE2F55', '#FFB514', '#1A3AC8', '#0A8F6C', '#E2A93B', '#FBF6EC'];
 const ANCHO_MODELO = 2.95;                       // unidades que ocupa la piñata de ancho
 const CENTRO = new THREE.Vector3(-0.08, 0.28, 0); // centro visual del modelo
 const COLGADO_Y = 0.62;                           // altura del nudo de la cuerda
 const EJE_X = 0.08;                               // la cuerda no está en x = 0
+const GOLPEA = 0.27;                              // segundos que tarda el palo en llegar (con el impulso)
+const PAUSA = [0, 0.07, 0.09, 0.13];              // segundos congelados en cada golpe
 const FRENTE = 0.42;                              // giro de reposo: enseña la cara
 
 const az = (a, b) => a + Math.random() * (b - a);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+/* Relleno: papelillos sueltos, unos encima de otros y cada uno con su giro.
+   Cuatro capas; las de abajo, más en sombra, y cada papel oscurece un poco
+   lo que tiene debajo. */
+const glsl = c => { const k = new THREE.Color(c); return `vec3(${[k.r, k.g, k.b].map(v => v.toFixed(3)).join()})`; };
+const RELLENO = `
+  vec2 azar2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+  vec3 relleno(vec3 r) {
+    vec2 q = r.xy + r.z * vec2(0.8, 0.45);
+    vec3 c = vec3(0.16, 0.07, 0.04);
+    for (int l = 0; l < 4; l++) {
+      vec2 u = q * 11.0 + vec2(float(l) * 3.37, float(l) * 5.71), celda = floor(u), t = azar2(celda + float(l) * 17.0), e = azar2(celda + 40.0 + float(l));
+      float giro = t.x * 6.28, co = cos(giro), se = sin(giro);
+      vec2 h = fract(u) - 0.5 - (e - 0.5) * 0.25;
+      h = vec2(co * h.x + se * h.y, co * h.y - se * h.x);
+      float d = max(abs(h.x) - 0.36, abs(h.y) - 0.23), luz = 0.5 + 0.17 * float(l);
+      vec3 papel = t.y < 0.22 ? ${glsl('#FF5470')} : t.y < 0.44 ? ${glsl('#FFB81C')} : t.y < 0.62 ? ${glsl('#3D5BFF')} : t.y < 0.82 ? ${glsl('#13B58D')} : ${glsl('#FFFFFF')};
+      c *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.09, d));
+      c = mix(c, papel * luz * (0.85 + 0.6 * (h.x + 0.3) * e.x), 1.0 - smoothstep(-0.012, 0.012, d));
+    }
+    return c;
+  }`;
 
 /* Grietas dibujadas en el papel. Por cada golpe: 5 ramas en zigzag que salen
    del punto golpeado, se afinan y crecen (uLargo). Devuelve la distancia al
@@ -40,6 +79,7 @@ const GRIETA = `
   varying vec3 vReposo;
   uniform vec3 uGolpe[${MAX_GOLPES}], uEjeU[${MAX_GOLPES}], uEjeV[${MAX_GOLPES}];
   uniform float uLargo[${MAX_GOLPES}];
+  ${RELLENO}
   float azar(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
   float quiebro(float x, float s) { float i = floor(x); return mix(azar(i + s), azar(i + 1.0 + s), x - i) * 2.0 - 1.0; }
   float grieta(vec3 p) {
@@ -50,17 +90,46 @@ const GRIETA = `
       if (abs(dot(q, cross(uEjeU[k], uEjeV[k]))) > 0.55) continue; // no atraviesa al otro lado
       vec2 c = vec2(dot(q, uEjeU[k]), dot(q, uEjeV[k]));
       float r = length(c), a = atan(c.y, c.x), sem = float(k) * 31.7 + 3.0;
-      d = min(d, r - min(uLargo[k], 0.6) * 0.07 * (1.0 + 0.45 * quiebro((a + 3.1416) * 2.4, sem)));
+      d = min(d, r - min(uLargo[k], 1.1) * 0.135 * (1.0 + 0.45 * quiebro((a + 3.1416) * 2.4, sem)));
       for (int j = 0; j < 5; j++) {
         float s = sem + float(j) * 7.3;
         float giro = (float(j) + 0.8 * (azar(s) - 0.5)) * 1.2566 + sem, largo = uLargo[k] * (0.5 + 0.5 * azar(s + 2.0));
         float x = dot(c, vec2(cos(giro), sin(giro))), y = dot(c, vec2(-sin(giro), cos(giro)));
         if (x < 0.0 || x > largo) continue;
-        d = min(d, abs(y - quiebro(x * 7.0, s) * 0.1 * min(1.0, x * 4.0)) - 0.019 * (1.0 - x / largo));
+        d = min(d, abs(y - quiebro(x * 7.0, s) * 0.1 * min(1.0, x * 4.0)) - (0.014 + 0.026 * min(uLargo[k], 1.2)) * (1.0 - x / largo));
       }
     }
     return d;
   }`;
+
+/* Abolladura: la zona golpeada se mete hacia dentro y vuelve casi del todo */
+const CABEZA = `#include <common>
+  uniform mat4 uReposo, uReposoInv;
+  uniform vec3 uGolpe[${MAX_GOLPES}], uMira[${MAX_GOLPES}];
+  uniform float uHunde[${MAX_GOLPES}];
+  varying vec3 vReposo;`;
+const ABOLLA = `
+  vec3 hundido = vec3(0.0);
+  for (int k = 0; k < ${MAX_GOLPES}; k++) {
+    vec3 q = vReposo - uGolpe[k];
+    hundido += uMira[k] * uHunde[k] * exp(-dot(q, q) / 0.075);
+  }
+  transformed += (uReposoInv * vec4(hundido, 0.0)).xyz;`;
+
+/* Estudio: entorno pequeño que reflejan los materiales. Paredes claras, una
+   ventana grande a la izquierda, otra detrás y un relleno a la derecha. */
+function estudio(renderer) {
+  const e = new THREE.Scene(), usar = [];
+  const luz = (geo, color, fuerza, lado) => { const mat = new THREE.MeshBasicMaterial({ side: lado ?? THREE.DoubleSide }); mat.color.set(color).multiplyScalar(fuerza); usar.push(geo, mat); const o = new THREE.Mesh(geo, mat); e.add(o); return o; };
+  luz(new THREE.SphereGeometry(20, 24, 16), '#e9eaee', 0.55, THREE.BackSide);
+  luz(new THREE.CircleGeometry(16, 24).rotateX(-Math.PI / 2), '#b9a890', 0.5).position.y = -7;
+  for (const [x, y, z, an, al, f, c] of [[-9, 7, 8, 7, 8, 7, '#fff3e2'], [10, 2, 7, 4, 9, 2.4, '#e6eeff'], [4, 9, -10, 12, 4, 6, '#ffffff'], [-2, 13, 2, 8, 8, 2.5, '#ffffff']]) {
+    const o = luz(new THREE.PlaneGeometry(an, al), c, f); o.position.set(x, y, z); o.lookAt(0, 0, 0);
+  }
+  const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(e, 0.03);
+  pm.dispose(); usar.forEach(u => u.dispose());
+  return t.texture;
+}
 
 /* Muelle amortiguado: hz = oscilaciones por segundo, amort = freno */
 const muelle = (hz, amort) => ({ x: 0, v: 0, meta: 0, w: Math.PI * 2 * hz, amort });
@@ -76,47 +145,69 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   lienzo.setAttribute('aria-hidden', 'true');
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance' });
   const estrecho = innerWidth < 700;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, estrecho ? 1.75 : 1.5));
+  renderer.setPixelRatio(estrecho ? Math.min(devicePixelRatio || 1, 1.75) : 1.5);
 
-  const gltf = await new GLTFLoader().loadAsync(MODELO).catch(e => { renderer.dispose(); throw e; });
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.22;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const cargador = new THREE.TextureLoader();
+  const [gltf, texPapel, texRelieve] = await Promise.all([new GLTFLoader().loadAsync(MODELO), cargador.loadAsync(TEXTURA('papel')), cargador.loadAsync(TEXTURA('papel-relieve'))]).catch(e => { renderer.dispose(); throw e; });
 
   const escena = new THREE.Scene();
   const camara = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
   camara.position.z = 12;
   const ALTO_VISIBLE = 2 * 12 * Math.tan(THREE.MathUtils.degToRad(15));
-  escena.add(new THREE.HemisphereLight(0xffffff, 0xd9dbe2, 1.55));
-  const sol = new THREE.DirectionalLight(0xffffff, 2.0);
-  sol.position.set(-3, 5, 6);
-  escena.add(sol);
+  escena.environment = estudio(renderer);
+  const sol = new THREE.DirectionalLight(0xfff1de, 2.5);
+  sol.castShadow = true;
+  sol.shadow.mapSize.setScalar(1024);
+  sol.shadow.radius = 5; sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.02;
+  escena.add(sol, sol.target);
 
-  /* ---------- Materiales de dibujo (sombra por escalones) ---------- */
-  const tonos = new THREE.DataTexture(new Uint8Array([90, 150, 215, 255]), 4, 1, THREE.RedFormat);
-  tonos.minFilter = tonos.magFilter = THREE.LinearFilter;
-  tonos.needsUpdate = true;
-  const toon = extra => new THREE.MeshToonMaterial({ gradientMap: tonos, side: THREE.DoubleSide, ...extra });
+  /* ---------- Materiales físicos ---------- */
+  texPapel.colorSpace = THREE.SRGBColorSpace;
+  for (const t of [texPapel, texRelieve]) { t.flipY = false; t.anisotropy = 4; }
+  const fisico = extra => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, ...extra });
+  // Los cortes de los flecos van en la transparencia de la textura
+  const seda = { map: texPapel, normalMap: texRelieve, vertexColors: true, alphaTest: 0.5 };
   const materiales = {
-    papel: toon({ vertexColors: true }),
-    interior: toon({ vertexColors: true, color: 0xa88a6c, emissive: 0x4a2a10, emissiveIntensity: 0 }),
+    papel: fisico({ ...seda, roughness: 0.78, normalScale: new THREE.Vector2(0.9, 0.9) }),
+    oro: fisico({ ...seda, roughness: 0.3, metalness: 1, envMapIntensity: 1.5 }),
+    ojo: fisico({ vertexColors: true, roughness: 0.04, metalness: 0, envMapIntensity: 1.6 }),
+    logo: fisico({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.8 }), // chapa y letras esmaltadas
+    interior: fisico({ roughness: 0.8 }),
   };
 
   // El papel lleva las grietas: por dentro, oscuro; en el borde, cartón rasgado
   const lista = f => Array.from({ length: MAX_GOLPES }, f);
-  const marcas = { uReposo: { value: new THREE.Matrix4() }, uGolpe: { value: lista(() => V()) }, uEjeU: { value: lista(() => V(1)) }, uEjeV: { value: lista(() => V(0, 1)) }, uLargo: { value: new Array(MAX_GOLPES).fill(0) } };
-  const metaLargo = new Array(MAX_GOLPES).fill(0);
+  const marcas = { uReposo: { value: new THREE.Matrix4() }, uReposoInv: { value: new THREE.Matrix4() }, uMira: { value: lista(() => V()) }, uHunde: { value: new Array(MAX_GOLPES).fill(0) }, uGolpe: { value: lista(() => V()) }, uEjeU: { value: lista(() => V(1)) }, uEjeV: { value: lista(() => V(0, 1)) }, uLargo: { value: new Array(MAX_GOLPES).fill(0) } };
+  const metaLargo = new Array(MAX_GOLPES).fill(0), hunde = lista(() => muelle(5.5, 13));
   materiales.papel.onBeforeCompile = s => {
     Object.assign(s.uniforms, marcas);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uReposo;\nvarying vec3 vReposo;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReposo = (uReposo * vec4(position, 1.0)).xyz;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', CABEZA)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReposo = (uReposo * vec4(position, 1.0)).xyz;' + ABOLLA);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${GRIETA}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float dGrieta = grieta(vReposo);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.52, 0.33), 1.0 - smoothstep(0.010, 0.014, dGrieta));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.07, 0.035, 0.02), 1.0 - smoothstep(-0.002, 0.002, dGrieta));`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.36, 0.19), 1.0 - smoothstep(0.013, 0.017, dGrieta));
+        if (dGrieta < 0.002) // dentro: el relleno, con la sombra del borde
+          diffuseColor.rgb = mix(diffuseColor.rgb, relleno(vReposo) * (0.3 + 0.7 * smoothstep(0.0, 0.03, -dGrieta)), 1.0 - smoothstep(-0.002, 0.002, dGrieta));`);
+  };
+  for (const n of ['logo', 'oro', 'ojo']) materiales[n].onBeforeCompile = materiales.papel.onBeforeCompile; // también se abollan y se agrietan
+  // Lo que se ve entre dos trozos separados también es relleno
+  materiales.interior.onBeforeCompile = s => {
+    s.uniforms.uReposo = marcas.uReposo;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uReposo;\nvarying vec3 vReposo;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReposo = (uReposo * vec4(position, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vReposo;\n${RELLENO}`)
+      .replace('#include <color_fragment>', 'diffuseColor.rgb = relleno(vReposo) * 0.8;');
   };
 
   const modelo = gltf.scene;
   const mallas = [];
-  let geoCaramelo = null;
+  let geoCaramelo = null, geosCaramelo = [];
   const rig = modelo.getObjectByName('Rig');
   const caramelo = modelo.getObjectByName('Caramelo');
   if (caramelo) {
@@ -129,13 +220,23 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
       geoCaramelo.setAttribute(n, new THREE.BufferAttribute(f, 3));
     }
     geoCaramelo.applyMatrix4(caramelo.matrixWorld);
+    geosCaramelo = ['#EE2F55', '#FFB514', '#1A4BE0'].map(tono => {
+      const g = geoCaramelo.clone(), a = g.attributes.color, k = new THREE.Color(tono), f = new Float32Array((a?.count || 0) * 3);
+      if (!a) return g;
+      for (let i = 0; i < a.count; i++) {
+        const blanco = Math.min(1, a.getY(i) / Math.max(a.getX(i), 0.01)) ** 1.8;
+        f.set([k.r, k.g, k.b].map(v => (v + (1 - v) * blanco) * Math.min(1, a.getX(i) * 1.05)), i * 3);
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(f, 3));
+      return g;
+    });
     caramelo.removeFromParent();
   }
   modelo.traverse(o => {
     if (!o.isMesh) return;
-    if (o.material.name === 'logo') { o.visible = false; return; } // aquí el burro va sin medallón
     o.material = materiales[o.material.name] || materiales.papel;
     o.frustumCulled = false;
+    o.castShadow = o.receiveShadow = true;
     mallas.push(o);
   });
 
@@ -147,23 +248,58 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   const raiz = grupo(escena), efectos = grupo(raiz), columpio = grupo(raiz), colgada = grupo(columpio), giro = grupo(colgada), aplasta = grupo(giro);
   aplasta.add(modelo);
   modelo.position.set(-EJE_X, -COLGADO_Y, 0); // el nudo queda en el origen
-  // Cuerda trenzada: cilindro con una textura de hebras en diagonal, y su nudo sobre el lomo
-  const hebra = document.createElement('canvas'); hebra.width = hebra.height = 32;
-  const px = hebra.getContext('2d');
-  px.fillStyle = '#C39A62'; px.fillRect(0, 0, 32, 32);
-  px.strokeStyle = '#8A6638'; px.lineWidth = 5;
-  for (const k of [-32, 0, 32]) { px.beginPath(); px.moveTo(k - 4, 36); px.lineTo(k + 36, -4); px.stroke(); }
-  const texCuerda = new THREE.CanvasTexture(hebra);
-  texCuerda.colorSpace = THREE.SRGBColorSpace; texCuerda.wrapS = texCuerda.wrapT = THREE.RepeatWrapping;
-  materiales.cuerda = toon({ map: texCuerda });
-  const cuerda = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 1, 10, 1, true).translate(0, -0.5, 0), materiales.cuerda);
-  columpio.add(cuerda);
-  materiales.nudo = toon({ color: 0xb58b54 });
-  for (const [y, radio, gx, gz] of [[-0.10, 0.075, 1.35, 0.2], [-0.04, 0.07, 1.75, -0.35], [0.02, 0.06, 1.5, 0.3]]) {
-    const vuelta = new THREE.Mesh(new THREE.TorusGeometry(radio, 0.034, 8, 20), materiales.nudo);
-    vuelta.position.y = y; vuelta.rotation.set(gx, gz, 0);
-    colgada.add(vuelta);
+  /* Cuerda de yute: tres hebras retorcidas de verdad (geometría, no dibujo),
+     con fibras en la textura y pelillos sueltos. Sale del nudo hacia arriba. */
+  const fibra = document.createElement('canvas'); fibra.width = 64; fibra.height = 256;
+  const px = fibra.getContext('2d');
+  px.fillStyle = '#B98B52'; px.fillRect(0, 0, 64, 256);
+  for (let i = 0; i < 620; i++) { // hilos en diagonal, al revés que la torsión de la cuerda
+    const x = az(-40, 64), y = az(-20, 256), l = az(18, 60);
+    px.strokeStyle = [`rgba(82, 52, 22, ${az(0.2, 0.6)})`, `rgba(236, 203, 148, ${az(0.2, 0.6)})`, `rgba(150, 106, 56, ${az(0.2, 0.6)})`][i % 3];
+    px.lineWidth = az(0.6, 1.8);
+    for (const d of [-256, 0, 256]) { px.beginPath(); px.moveTo(x, y + d); px.quadraticCurveTo(x + l * 0.3, y + d + l * 0.5, x + l * 0.45, y + d + l); px.stroke(); }
   }
+  const texCuerda = new THREE.CanvasTexture(fibra);
+  texCuerda.colorSpace = THREE.SRGBColorSpace; texCuerda.wrapS = texCuerda.wrapT = THREE.RepeatWrapping; texCuerda.anisotropy = 4;
+  materiales.cuerda = fisico({ map: texCuerda, bumpMap: texCuerda, bumpScale: 2.5, roughness: 0.95, vertexColors: true, envMapIntensity: 0.8 });
+  function soga(curva, radio, { paso = radio * 4.6, pelos = 60, punta = 0 } = {}) {
+    const largo = curva.getLength(), n = Math.ceil(largo / paso * 11), LADOS = 7, marco = curva.computeFrenetFrames(n, false);
+    const pos = [], uv = [], col = [], ind = [], u = V(), w = V(), c = V(), q = V();
+    const centros = [];
+    for (let h = 0; h < 3; h++) for (let i = 0; i <= n; i++) {
+      const t = i / n, a = t * largo / paso * Math.PI * 2 + h * 2.094, grueso = radio * (1 + 0.07 * Math.sin(i * 0.61 + h * 2) + 0.05 * Math.sin(i * 0.23));
+      const abre = 1 + Math.max(0, t - 1 + punta / largo) * largo / Math.max(punta, 0.01) * 1.6; // el cabo se destrenza
+      u.copy(marco.normals[i]); w.copy(marco.binormals[i]);
+      curva.getPointAt(t, c).addScaledVector(u, Math.cos(a) * grueso * 0.52 * abre).addScaledVector(w, Math.sin(a) * grueso * 0.52 * abre);
+      if (i % 4 === 0) centros.push([c.clone(), u.clone(), w.clone(), marco.tangents[i]]);
+      for (let l = 0; l <= LADOS; l++) {
+        const b = l / LADOS * Math.PI * 2;
+        q.copy(c).addScaledVector(u, Math.cos(b) * grueso * 0.55).addScaledVector(w, Math.sin(b) * grueso * 0.55);
+        pos.push(q.x, q.y, q.z); uv.push(l / LADOS, t * largo * 5);
+        const hondo = 0.42 + 0.58 * THREE.MathUtils.smoothstep(Math.cos(b - a), -0.7, 0.75); // en el surco entre hebras no entra la luz
+        col.push(hondo, hondo * 0.97, hondo * 0.93);
+        if (i < n && l < LADOS) { const k = h * (n + 1) * (LADOS + 1) + i * (LADOS + 1) + l; ind.push(k, k + 1, k + LADOS + 1, k + 1, k + LADOS + 2, k + LADOS + 1); }
+      }
+    }
+    for (let i = 0; i < pelos; i++) { // pelillos sueltos
+      const [o, eu, ew, et] = centros[Math.floor(Math.random() * centros.length)], a = az(0, 6.3), l = radio * az(0.8, 1.9), k = pos.length / 3;
+      const f = eu.clone().multiplyScalar(Math.cos(a)).addScaledVector(ew, Math.sin(a)), d = f.clone().multiplyScalar(0.7).addScaledVector(et, az(-1, 1)).normalize(), g = V().crossVectors(d, f).normalize().multiplyScalar(radio * 0.035);
+      const base = o.clone().addScaledVector(f, radio * 0.45), fin = base.clone().addScaledVector(d, l);
+      for (const v of [base.clone().add(g), base.clone().sub(g), fin]) { pos.push(v.x, v.y, v.z); uv.push(0.5, 0.5); col.push(1.15, 1.1, 1); }
+      ind.push(k, k + 1, k + 2);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(ind); geo.computeVertexNormals();
+    const o = new THREE.Mesh(geo, materiales.cuerda);
+    o.castShadow = o.receiveShadow = true; o.frustumCulled = false; colgada.add(o);
+    return o;
+  }
+  const curva = p => new THREE.CatmullRomCurve3(p);
+  soga(new THREE.LineCurve3(V(0, -0.1, 0), V(0, 7.5, 0)), 0.05, { pelos: 420 });
+  // Lazada que abraza el lomo, cuatro vueltas de nudo y el cabo suelto, deshilachado
+  soga(curva(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2; return V(Math.sin(a) * 0.12, -0.11 - Math.cos(a) * 0.13, Math.sin(a) * 0.05); })), 0.042);
+  soga(curva([...Array.from({ length: 41 }, (_, i) => { const a = i / 40 * Math.PI * 8; return V(Math.cos(a) * 0.076, 0.02 + i / 40 * 0.27, Math.sin(a) * 0.076); }), V(0.14, 0.31, 0.06), V(0.2, 0.22, 0.09), V(0.23, 0.08, 0.1)]), 0.038, { pelos: 150, punta: 0.14 });
 
   /* ---------- Huesos: pose de reposo en ejes del modelo ---------- */
   escena.updateMatrixWorld(true);
@@ -185,8 +321,8 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   const piel = mallas.find(o => o.isSkinnedMesh && o.material === materiales.papel);
   const deHueso = i => new THREE.Matrix4().multiplyMatrices(piel.skeleton.bones[i].matrixWorld, piel.skeleton.boneInverses[i]).multiply(piel.bindMatrix);
   marcas.uReposo.value.multiplyMatrices(invModelo, deHueso(0));
-  // El lazo y el soporte del medallón se encogen: queda solo el burro
-  for (const n of ['lazo', 'medallon']) huesos[n]?.o.scale.setScalar(1e-4);
+  const reposoInv = marcas.uReposoInv.value.copy(marcas.uReposo.value).invert();
+  const golpeables = mallas.filter(o => o.material === materiales.papel || o.material === materiales.logo);
 
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = V(), vb = V(), vc = V();
   // Coloca un hueso: giro (eje y ángulo) y desplazamiento, ambos en ejes del modelo
@@ -218,14 +354,169 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
 
   /* ---------- Muelles ---------- */
   const m = {
-    z: muelle(0.75, 1.25), x: muelle(0.8, 1.5), gira: muelle(0.42, 1.3), aplasta: muelle(3.1, 8.5), vibra: muelle(13, 11),
+    z: muelle(0.75, 1.25), x: muelle(0.8, 1.5), gira: muelle(0.42, 1.3), aplasta: muelle(3.1, 8.5), vibra: muelle(12, 9), acerca: muelle(2.6, 9),
     cabeza: muelle(2.1, 4), orejas: muelle(3.6, 5), cola: muelle(1.7, 2.4),
   };
 
   /* ---------- Partículas ---------- */
   const confeti = crearConfeti({ padre: efectos, max: estrecho ? 420 : 800, colores: COLORES });
-  const caramelos = geoCaramelo && crearConfeti({ padre: efectos, max: 46, geometria: geoCaramelo, escala: 1.25 });
+  const bolsas = geosCaramelo.map(geometria => crearConfeti({ padre: efectos, max: 34, geometria, escala: 1.25 }));
+  const caramelos = bolsas.length && {
+    emitir: (pos, vel, o = {}) => bolsas[o.tono ?? Math.floor(Math.random() * bolsas.length)].emitir(pos, vel, o),
+    paso: dt => bolsas.forEach(x => x.paso(dt)),
+  };
   const sueltos = []; // trozos ya desprendidos
+  // Flecos arrancados: tiras largas de papel, algo rizadas
+  const geoTira = new THREE.PlaneGeometry(0.032, 0.26, 1, 5);
+  for (let i = 0, p = geoTira.attributes.position; i < p.count; i++) p.setZ(i, 0.05 * Math.cos(p.getY(i) * 11));
+  geoTira.computeVertexNormals();
+  const flecos = crearConfeti({ padre: efectos, max: 150, geometria: geoTira, colores: COLORES.slice(0, 4), escala: 1 });
+  // Polvo de cartón: nubes que se abren y se van
+  const nube = document.createElement('canvas'); nube.width = nube.height = 64;
+  const pn = nube.getContext('2d'), gr = pn.createRadialGradient(32, 32, 2, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(226, 206, 176, .75)'); gr.addColorStop(0.5, 'rgba(226, 206, 176, .28)'); gr.addColorStop(1, 'rgba(226, 206, 176, 0)');
+  pn.fillStyle = gr; pn.fillRect(0, 0, 64, 64);
+  const texNube = new THREE.CanvasTexture(nube); texNube.colorSpace = THREE.SRGBColorSpace;
+  const polvo = Array.from({ length: 14 }, () => {
+    const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: texNube, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
+    o.visible = false; o.userData = { t: 9, v: V() }; efectos.add(o);
+    return o;
+  });
+  function levantarPolvo(pos, fuerza) {
+    for (const o of polvo) {
+      const a = az(0, Math.PI * 2), f = az(0.5, 2.2) * fuerza;
+      o.userData.t = 0; o.userData.v.set(Math.cos(a) * f, Math.sin(a) * f + 0.4, az(0.2, 0.9)); o.userData.tam = az(0.35, 0.75) * fuerza;
+      o.position.copy(pos); o.position.z += 0.15; o.material.rotation = a; o.visible = true;
+    }
+  }
+  function moverPolvo(dt) {
+    for (const o of polvo) {
+      if (!o.visible) continue;
+      const u = o.userData; u.t += dt;
+      u.v.multiplyScalar(Math.exp(-4.5 * dt)); o.position.addScaledVector(u.v, dt);
+      o.scale.setScalar(u.tam * (0.35 + 1.5 * Math.min(1, u.t * 2.4) ** 0.5));
+      o.material.opacity = 0.5 * Math.max(0, 1 - u.t / 0.75);
+      o.visible = u.t < 0.75;
+    }
+  }
+
+  /* ---------- Bocas: por donde se ha golpeado se va saliendo el relleno ---------- */
+  const bocas = []; // { hueso, local, asoman: [mallas], t }
+  materiales.caramelo = fisico({ vertexColors: true, roughness: 0.2, envMapIntensity: 1.3 });
+  const enMundo = (b, donde) => donde.copy(b.local).applyMatrix4(deHueso(b.hueso).multiply(reposoInv));
+  function abrirBoca(hueso, local, haciaFuera, numero) {
+    const b = { hueso, local: local.clone(), asoman: [], t: 0, papel: 0, suelta: az(0.35, 0.6) };
+    bocas.push(b);
+    if (!geoCaramelo) return;
+    const p = enMundo(b, V()), e = raiz.scale.x, lado = V().crossVectors(Y, haciaFuera).normalize(), alto = V().crossVectors(haciaFuera, lado);
+    for (let i = 0; i < 4 + numero; i++) { // caramelos encajados en la boca, a medio salir
+      const tono = i % geosCaramelo.length, c = new THREE.Mesh(geosCaramelo[tono], materiales.caramelo), a = i * 2.4 + az(-0.4, 0.4), r = i ? az(0.045, 0.1) : 0;
+      c.position.copy(p).addScaledVector(lado, Math.cos(a) * r * e).addScaledVector(alto, Math.sin(a) * r * e).addScaledVector(haciaFuera, az(0.005, 0.035) * e);
+      c.rotation.set(az(0, 6), az(0, 6), az(0, 6));
+      c.scale.setScalar(e * az(0.75, 1));
+      c.frustumCulled = false; c.castShadow = c.receiveShadow = true;
+      escena.add(c); c.updateMatrixWorld();
+      piel.skeleton.bones[hueso].attach(c);
+      c.userData.tono = tono;
+      b.asoman.push(c);
+    }
+  }
+  function soltar(c, vel) { // de caramelo encajado a caramelo que cae
+    const pos = efectos.worldToLocal(c.getWorldPosition(V()));
+    c.removeFromParent();
+    caramelos.emitir(pos, vel, { vida: 2.6, tam: az(0.75, 1), gravedad: 7, freno: 0.3, tono: c.userData.tono });
+  }
+  function vaciar(dt) {
+    for (const b of bocas) {
+      b.t += dt;
+      const pos = efectos.worldToLocal(enMundo(b, va)).clone();
+      const caudal = 9 + 30 * Math.exp(-b.t * 0.7); // mucho al abrirse, luego un goteo
+      b.papel += caudal * dt;
+      while (b.papel > 1) {
+        b.papel--;
+        confeti.emitir(pos.clone().add(V(az(-0.08, 0.08), az(-0.08, 0.05), 0.03)), V(az(-0.35, 0.35), az(-0.3, 0.5), az(0.25, 0.8)), { vida: az(1.8, 2.8), tam: az(0.75, 1.3), gravedad: 5.5, freno: 1.7 });
+      }
+      if (caramelos && (b.suelta -= dt) < 0) {
+        const c = b.asoman.length > 2 && b.asoman.pop(); // siempre queda alguno asomando
+        const vel = V(az(-0.4, 0.4), az(0, 0.7), az(0.4, 0.9));
+        if (c) soltar(c, vel);
+        else caramelos.emitir(pos.add(V(az(-0.05, 0.05), -0.04, 0.05)), vel, { vida: 2.6, tam: az(0.7, 0.95), gravedad: 7, freno: 0.3 });
+        b.suelta = az(0.3, 0.55) + Math.min(b.t, 6) * 0.13;
+      }
+    }
+  }
+
+  /* ---------- Palo: solo existe mientras golpea ---------- */
+  const LARGO_PALO = 2.6;
+  // Madera con veta y tres vueltas de cinta: roja, blanca y roja
+  const lona = document.createElement('canvas'); lona.width = 128; lona.height = 1024;
+  const lp = lona.getContext('2d');
+  lp.fillStyle = '#A06C36'; lp.fillRect(0, 0, 128, 1024);
+  for (let i = 0; i < 260; i++) {
+    const x = az(0, 128), y = az(-200, 1024), l = az(120, 520), c = az(-5, 5);
+    lp.strokeStyle = Math.random() < 0.7 ? `rgba(92, 54, 20, ${az(0.08, 0.34)})` : `rgba(240, 205, 150, ${az(0.08, 0.25)})`;
+    lp.lineWidth = az(0.6, 2.4); lp.beginPath(); lp.moveTo(x, y); lp.bezierCurveTo(x + c, y + l / 3, x - c, y + l * 2 / 3, x + c / 2, y + l); lp.stroke();
+  }
+  for (const [x, y] of [[34, 420], [92, 700]]) for (let r = 12; r > 1; r -= 2) { lp.strokeStyle = `rgba(80, 44, 16, ${0.65 - r * 0.04})`; lp.lineWidth = 1.4; lp.beginPath(); lp.ellipse(x, y, r * 0.5, r * 1.5, 0, 0, 7); lp.stroke(); }
+  [['#B80E28', 190, 90], ['#F4EEE2', 280, 30], ['#B80E28', 310, 30]].forEach(([c, y, h]) => {
+    lp.fillStyle = c; lp.fillRect(0, y, 128, h);
+    for (let k = 0; k < h; k += 3) { lp.fillStyle = `rgba(0, 0, 0, ${az(0, 0.12)})`; lp.fillRect(0, y + k, 128, 1); }
+    lp.fillStyle = 'rgba(0, 0, 0, .35)'; lp.fillRect(0, y + h - 2, 128, 2);
+  });
+  const texPalo = new THREE.CanvasTexture(lona);
+  texPalo.colorSpace = THREE.SRGBColorSpace; texPalo.anisotropy = 4;
+  materiales.palo = fisico({ map: texPalo, bumpMap: texPalo, bumpScale: 1.5, roughness: 0.55, transparent: true });
+  const geoPalo = new THREE.CapsuleGeometry(0.078, LARGO_PALO, 8, 20).translate(0, LARGO_PALO / 2, 0);
+  { // más grueso en la punta que en la mano
+    const p = geoPalo.attributes.position, uv = geoPalo.attributes.uv; // la veta, repartida a lo largo
+    for (let i = 0; i < p.count; i++) { uv.setY(i, (p.getY(i) + 0.08) / (LARGO_PALO + 0.16)); const k = 0.68 + 0.42 * THREE.MathUtils.clamp(p.getY(i) / LARGO_PALO, 0, 1); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+    geoPalo.computeVertexNormals();
+  }
+  const palo = grupo(efectos); // el origen es la mano; la punta queda en +Y
+  palo.add(new THREE.Mesh(geoPalo, materiales.palo));
+  palo.children[0].castShadow = true;
+  palo.visible = false;
+  // Estela: el mismo palo un instante antes, cada vez más tenue
+  const estela = [0.30, 0.20, 0.13, 0.08, 0.04].map((fuerza, i) => {
+    const material = materiales['estela' + i] = new THREE.MeshBasicMaterial({ map: texPalo, transparent: true, opacity: 0, depthWrite: false });
+    const o = new THREE.Mesh(geoPalo, material); o.visible = false; o.userData.fuerza = fuerza; efectos.add(o);
+    return o;
+  });
+  let viaje = null; // { t, dado, base, eje, impacto }
+  function lanzarPalo(punto, impacto) {
+    const p = efectos.worldToLocal(punto.clone()), s = p.x < 0 ? -1 : 1;
+    const mano = V(s * 0.72, -0.5, 0.62).normalize(), haciaPunta = mano.clone().negate();
+    palo.position.copy(p).addScaledVector(mano, LARGO_PALO * 0.9);
+    palo.position.z += 0.05; // toca con el canto; se hunde con la abolladura
+    viaje = { t: 0, dado: false, impacto, base: new THREE.Quaternion().setFromUnitVectors(Y, haciaPunta), eje: V().crossVectors(haciaPunta, V(-s * 0.75, -0.35, -0.6)).normalize() };
+  }
+  // Ángulo del palo: coge impulso hacia atrás, sale disparado, atraviesa un poco y rebota
+  function anguloPalo(t) {
+    if (t < GOLPEA) {
+      const u = t / GOLPEA, carga = Math.min(u / 0.42, 1), sale = Math.max(0, (u - 0.42) / 0.58);
+      return -1.25 - 0.55 * Math.sin(carga * Math.PI / 2) + 1.8 * sale ** 2.6;
+    }
+    const u = t - GOLPEA, r = THREE.MathUtils.clamp((u - 0.05) / 0.42, 0, 1);
+    return 0.13 * Math.min(1, u / 0.05) * (1 - r) - 1.35 * (1 - (1 - r) ** 2.4);
+  }
+  function moverPalo(dt) {
+    if (!viaje) return;
+    const k = viaje;
+    k.t += dt;
+    if (!k.dado && k.t >= GOLPEA) { k.dado = true; k.t = GOLPEA; k.impacto(); }
+    const vuelta = THREE.MathUtils.clamp((k.t - GOLPEA - 0.05) / 0.42, 0, 1);
+    palo.quaternion.setFromAxisAngle(k.eje, anguloPalo(k.t)).multiply(k.base);
+    materiales.palo.opacity = Math.min(1, k.t / GOLPEA * 6) * (1 - vuelta ** 3);
+    palo.visible = true;
+    const corre = k.t > GOLPEA * 0.5 && k.t < GOLPEA + 0.03;
+    estela.forEach((o, i) => {
+      o.visible = corre;
+      o.position.copy(palo.position);
+      o.quaternion.setFromAxisAngle(k.eje, anguloPalo(Math.max(GOLPEA * 0.42, k.t - (i + 1) * 0.011))).multiply(k.base);
+      o.material.opacity = o.userData.fuerza;
+    });
+    if (vuelta >= 1) { palo.visible = false; viaje = null; }
+  }
 
   // Papelitos por las grietas abiertas; «cerca» (opcional) da prioridad al sitio del golpe
   function porLasGrietas(cantidad, fuerza, cerca) {
@@ -262,21 +553,25 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     const r = boton.getBoundingClientRect(), upp = ALTO_VISIBLE / H;
     const escala = Math.max(r.width, 40) * upp / ANCHO_MODELO;
     raiz.scale.setScalar(escala);
+    // El sol acompaña a la piñata: así su sombra aprovecha todo el mapa
+    const r3 = 2.6 * escala, cs = sol.shadow.camera;
+    if (Math.abs(cs.right - r3) > 1e-3) { cs.left = cs.bottom = -r3; cs.right = cs.top = r3; cs.near = 0.5; cs.far = 20; cs.updateProjectionMatrix(); }
     raiz.position.set((r.left + r.width / 2 - W / 2) * upp + (EJE_X - CENTRO.x) * escala, -(r.top + r.height / 2 - H / 2) * upp + (COLGADO_Y - CENTRO.y) * escala, 0);
+    sol.target.position.set(raiz.position.x, raiz.position.y - 0.4 * escala, 0);
+    sol.position.set(-3.6, 5.4, 6).add(sol.target.position);
     L = ((H / 2) * upp - raiz.position.y) / escala + 1.4; // cuelga desde fuera de la pantalla
     columpio.position.y = L;
     colgada.position.y = -L;
-    cuerda.scale.y = L + 0.12;
-    texCuerda.repeat.set(1, L * 5);
   }
 
   /* ---------- Bucle ---------- */
-  let vivo = true, rota = false, tRota = 0, golpes = 0, reloj = 0, antes = performance.now(), resto = 0;
+  let vivo = true, rota = false, pausa = 0, tRota = 0, golpes = 0, reloj = 0, antes = performance.now(), resto = 0;
   const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 
   function fisica(dt) {
     for (const k in m) mover(m[k], dt);
     metaLargo.forEach((l, i) => { marcas.uLargo.value[i] += (l - marcas.uLargo.value[i]) * Math.min(1, dt * 16); });
+    hunde.forEach((h, i) => { mover(h, dt); marcas.uHunde.value[i] = h.x; });
     // Lo que cuelga va con retraso: el balanceo del cuerpo empuja cabeza, orejas y cola
     const empuje = m.z.v * 9 + m.x.v * 5;
     m.cabeza.v -= empuje * 0.5 * dt * 3;
@@ -294,7 +589,9 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     const calma = reducido ? 0 : 1;
     columpio.rotation.set(m.x.x, 0, m.z.x + Math.sin(reloj * 1.15) * 0.018 * calma);
     giro.rotation.y = FRENTE + m.gira.x + Math.sin(reloj * 0.55) * 0.17 * calma;
-    colgada.position.x = m.vibra.x;
+    // Congelado en el golpe, el burro tiembla en el sitio
+    colgada.position.x = m.vibra.x + (pausa > 0 ? az(-0.035, 0.035) : 0);
+    if (Math.abs(camara.zoom - 1 - m.acerca.x) > 1e-4) { camara.zoom = 1 + m.acerca.x; camara.updateProjectionMatrix(); }
     const s = m.aplasta.x;
     aplasta.scale.set(1 + s * 0.55, 1 - s, 1 + s * 0.55);
     if (rota) return;
@@ -302,6 +599,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     posar(huesos.oreja_D, Z, THREE.MathUtils.clamp(m.orejas.x, -0.5, 0.5));
     posar(huesos.oreja_I, Z, THREE.MathUtils.clamp(m.orejas.x * 0.85, -0.5, 0.5));
     posar(huesos.cola, Z, THREE.MathUtils.clamp(m.cola.x, -0.7, 0.7) + Math.sin(reloj * 2.1) * 0.05 * calma);
+    posar(huesos.medallon, Z, THREE.MathUtils.clamp(m.cola.x * 0.14, -0.12, 0.12));
     for (const t of trozos) {
       t.despl.copy(t.fuera).multiplyScalar(t.abre.x);
       posar(t.h, t.eje, t.abre.x * t.tuerce, t.despl);
@@ -311,8 +609,10 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   function bucle(ahora) {
     if (!vivo) return;
     requestAnimationFrame(bucle);
-    const dt = Math.min((ahora - antes) / 1000, 0.05);
-    antes = ahora; reloj += dt; resto += dt;
+    let dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    if (pausa > 0) { pausa -= dt; dt *= 0.06; } // el instante del golpe, casi parado
+    reloj += dt; resto += dt;
     // Paso fijo de 1/120 s: se mueve igual a 30, 60 o 144 Hz
     while (resto >= 1 / 120) { fisica(1 / 120); resto -= 1 / 120; }
     colocar();
@@ -324,8 +624,10 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
       const n = Math.floor(ritmo) + (Math.random() < ritmo % 1 ? 1 : 0);
       if (n) porLasGrietas(n, 0.9);
     }
-    confeti.paso(dt);
-    caramelos?.paso(dt);
+    moverPalo(dt);
+    if (!rota && !reducido) vaciar(dt);
+    confeti.paso(dt); flecos.paso(dt); moverPolvo(dt);
+    if (caramelos) caramelos.paso(dt);
     renderer.render(escena, camara);
     if (rota && (tRota += dt) > 3.4) {
       lienzo.style.opacity = Math.max(0, 1 - (tRota - 3.4) / 0.6); // la cuerda y el último papelillo se funden
@@ -336,31 +638,43 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   /* ---------- Golpe ---------- */
   const rayo = new THREE.Raycaster();
   function golpe({ x, y, conRaton, numero }) {
-    golpes = numero;
+    if (viaje && !viaje.dado) { viaje.dado = true; viaje.impacto(); } // dos clics muy seguidos
     // Con teclado, un punto al azar del costado
     if (!conRaton) { const e = modelo.localToWorld(V(az(-0.4, 0.6), az(-0.3, 0.25), 0.5)).project(camara); x = (e.x + 1) / 2 * innerWidth; y = (1 - e.y) / 2 * innerHeight; }
     const apunta = (px, py) => {
       rayo.setFromCamera(new THREE.Vector2((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2), camara);
-      return rayo.intersectObject(piel, false)[0];
+      return rayo.intersectObjects(golpeables, false)[0];
     };
-    piel.boundingSphere = null;
+    golpeables.forEach(o => { o.boundingSphere = null; });
     let da = apunta(x, y);
     if (!da) { // fuera de la silueta: se acerca hacia la barriga hasta tocar al burro
       const c = modelo.localToWorld(V(0.1, -0.05, 0)).project(camara), cx = (c.x + 1) / 2 * innerWidth, cy = (1 - c.y) / 2 * innerHeight;
       for (let k = 1; k <= 6 && !da; k++) da = apunta(x + (cx - x) * k / 6, y + (cy - y) * k / 6);
     }
     const p = da ? da.point : modelo.localToWorld(V(0.1, 0, 0.45));
-    const enPantalla = p.clone().project(camara);
+    if (reducido) { impacto(da, p, numero); return; }
+    // Entre el clic y el golpe la piñata se ha movido un poco: se vuelve a mirar qué hay en ese punto
+    const s = p.clone().project(camara), sx = (s.x + 1) / 2 * innerWidth, sy = (1 - s.y) / 2 * innerHeight;
+    lanzarPalo(p, () => { const db = apunta(sx, sy) || da; impacto(db, db ? db.point : p, numero); });
+  }
+
+  // El golpe en sí: grieta, boca por la que sale el relleno, sacudida y salpicadura
+  function impacto(da, p, numero) {
+    if (rota) return;
+    golpes = numero;
 
     // Del punto tocado a la pose de reposo, deshaciendo el movimiento de su hueso: ahí nace la grieta
-    const aReposo = da ? marcas.uReposo.value.clone().multiply(deHueso(piel.geometry.attributes.skinIndex.getX(da.face.a)).invert()) : modelo.matrixWorld.clone().invert();
+    const hueso = da ? da.object.geometry.attributes.skinIndex.getX(da.face.a) : 0;
+    const aReposo = da ? marcas.uReposo.value.clone().multiply(deHueso(hueso).invert()) : modelo.matrixWorld.clone().invert();
     const local = p.clone().applyMatrix4(aReposo);
     const mira = rayo.ray.direction.clone().transformDirection(aReposo);
     const n = (numero - 1) % MAX_GOLPES;
     marcas.uGolpe.value[n].copy(local);
+    marcas.uMira.value[n].copy(mira);
     marcas.uEjeU.value[n].crossVectors(Y, mira).normalize();
     marcas.uEjeV.value[n].crossVectors(mira, marcas.uEjeU.value[n]).normalize();
     metaLargo[n] = 0.85;
+    if (da) abrirBoca(hueso, local, camara.position.clone().sub(p).normalize(), numero);
     for (let k = 0; k < n; k++) metaLargo[k] *= 1.28; // las grietas anteriores también crecen
     if (reducido) metaLargo.forEach((l, i) => { marcas.uLargo.value[i] = l; });
 
@@ -370,48 +684,62 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     for (const t of trozos) {
       const cerca = Math.exp(-t.h.centro.distanceToSquared(local) / 0.26);
       t.abre.meta = Math.min(0.19, t.abre.meta + dano * cerca * 0.8);
-      if (reducido) t.abre.x = t.abre.meta; else t.abre.v += cerca * 2.4;
+      if (reducido) t.abre.x = t.abre.meta; else t.abre.v += cerca * (3 + numero);
     }
-    materiales.interior.emissiveIntensity = 0.1 + 0.25 * numero / golpesTotal;
 
     if (!reducido) {
       const cx = raiz.position.x, lado = p.x < cx ? 1 : -1; // golpe por la izquierda: se va a la derecha
       const brazo = THREE.MathUtils.clamp(Math.abs(p.x - cx) / raiz.scale.x, 0.25, 1.2);
-      m.z.v += lado * (0.85 + numero * 0.14);
-      m.x.v += 0.75 + numero * 0.08;
-      m.gira.v += -lado * brazo * 2.4;
-      m.aplasta.v += 3.0;
-      m.vibra.v += lado * 3.6;
-      m.cabeza.v += lado * 2.2;
-      m.orejas.v -= lado * 7;
-      m.cola.v += lado * 6;
-      // Salpicadura: papelillos que saltan del punto golpeado, hacia quien mira
+      const f = 1 + (numero - 1) * 0.3; // cada golpe, más fuerte que el anterior
+      pausa = PAUSA[Math.min(numero, PAUSA.length - 1)];
+      hunde[n].x = 0.17 * f; hunde[n].v = 0.8; hunde[n].meta = 0.045; // se abolla y no vuelve del todo
+      m.z.v += lado * (estrecho ? 1.05 : 1.75) * f; // en móvil, que no se salga de la pantalla
+      m.x.v += 1.35 * f;
+      m.gira.v += -lado * brazo * 3.4 * f;
+      m.aplasta.x += 0.10 * f; m.aplasta.v += 3.2 * f;
+      m.vibra.v += lado * 9 * f;
+      m.cabeza.v += lado * 5 * f;
+      m.orejas.v -= lado * 15;
+      m.cola.v += lado * 13;
+      m.acerca.x += 0.045 * f;
+      // La escena entera tiembla: lado del golpe primero, y se apaga enseguida
+      const px_ = 13 * f, pasos = [0, 1, -0.75, 0.55, -0.4, 0.25, -0.12, 0];
+      capa.querySelector('.bienvenida__contenido')?.animate(pasos.map((k, i) => ({ transform: `translate(${(k * lado * px_).toFixed(1)}px, ${(i % 2 ? k * px_ * 0.55 : -k * px_ * 0.3).toFixed(1)}px)` })), { duration: 380 + numero * 60, easing: 'linear' });
+      navigator.vibrate?.(30 + numero * 25);
+      // Salpicadura: papelillos, flecos arrancados y polvo que saltan del punto golpeado
       const boca = efectos.worldToLocal(p.clone());
-      for (let i = 0; i < 34 + numero * 14; i++) {
-        const a = az(0, Math.PI * 2), f = az(0.6, 3.6);
-        confeti.emitir(boca.clone(), V(Math.cos(a) * f, Math.sin(a) * f + 1.3, az(0.8, 3)), { vida: az(1.2, 2.2), tam: az(0.7, 1.35) });
+      levantarPolvo(boca, 0.8 + f * 0.35);
+      for (let i = 0; i < 60 + numero * 26; i++) {
+        const a = az(0, Math.PI * 2), v = az(1, 6.5) * f;
+        confeti.emitir(boca.clone(), V(Math.cos(a) * v + lado * 1.4, Math.sin(a) * v + 1.6, az(0.8, 4.5)), { vida: az(1.2, 2.4), tam: az(0.7, 1.45) });
       }
+      for (let i = 0; i < 16 + numero * 8; i++) {
+        const a = az(0, Math.PI * 2), v = az(1.5, 5) * f;
+        flecos.emitir(boca.clone(), V(Math.cos(a) * v + lado * 1.8, Math.sin(a) * v + 1.8, az(0.5, 3)), { vida: az(1.4, 2.6), tam: az(0.7, 1.25), gravedad: 6, freno: 2 });
+      }
+      if (caramelos && numero > 1) for (let i = 0; i < numero * 3; i++) caramelos.emitir(boca.clone(), V(az(-2.6, 2.6), az(0.8, 3.6), az(0.8, 2.6)), { vida: 2.6, tam: az(0.75, 1.05), gravedad: 9, freno: 0.3 });
       // Y un instante después, por las grietas ya abiertas
       setTimeout(() => { if (vivo && !rota) porLasGrietas(26 + fuerza * 14, 3.1, local); }, 45);
     }
-    return { x: (enPantalla.x + 1) / 2 * innerWidth, y: (1 - enPantalla.y) / 2 * innerHeight };
   }
 
   /* ---------- Rotura ---------- */
   function romper() {
     if (rota) return;
+    if (viaje && !viaje.dado) { viaje.dado = true; viaje.impacto(); }
     porLasGrietas(estrecho ? 170 : 330, 5.2);
+    if (caramelos) for (const b of bocas) b.asoman.splice(0).forEach(c => soltar(c, V(az(-3, 3), az(1.5, 5), az(0.5, 2))));
     rota = true;
     // El lienzo pasa al body: el confeti sigue cayendo sobre la tienda cuando la capa se funde
     lienzo.classList.add('pinata3d--fuera');
     document.body.append(lienzo);
     const centro = efectos.worldToLocal(modelo.localToWorld(V(0.05, 0.05, 0)));
     for (const [nombre, h] of Object.entries(huesos)) {
-      if (!/^(frag_|oreja|cola)/.test(nombre)) continue;
+      if (!/^(frag_|oreja|cola|medallon)/.test(nombre)) continue;
       h.libre = true;
       efectos.attach(h.o);
       const d = h.o.position.clone().sub(centro);
-      const v = d.clone().normalize().multiplyScalar(az(2.4, 4.6)).add(V(az(-0.6, 0.6), az(1.6, 3.6), az(0.2, 1.4)));
+      const v = d.clone().normalize().multiplyScalar(az(3.6, 6.6)).add(V(az(-0.6, 0.6), az(1.6, 3.6), az(0.2, 1.4)));
       sueltos.push({ o: h.o, v, eje: V(az(-1, 1), az(-1, 1), az(-1, 1)).normalize(), w: az(2, 7) });
     }
     if (caramelos) for (let i = 0; i < 44; i++) {
@@ -422,6 +750,8 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
       const a = az(0, Math.PI * 2), f = az(2, 9);
       confeti.emitir(centro.clone(), V(Math.cos(a) * f * 1.25, Math.sin(a) * f + 3.2, az(-1, 2)), { vida: az(2.4, 4), tam: az(0.8, 1.7), gravedad: 4.6, freno: 1.7 });
     }
+    levantarPolvo(centro, 2.6);
+    for (let i = 0; i < 110; i++) { const a = az(0, Math.PI * 2), f = az(2, 8); flecos.emitir(centro.clone(), V(Math.cos(a) * f, Math.sin(a) * f + 2.5, az(-1, 2.5)), { vida: az(2, 3.4), tam: az(0.8, 1.4), gravedad: 5, freno: 1.8 }); }
     m.z.v += az(-1.4, 1.4); // la cuerda, ya sin peso, se queda bailando
   }
 
@@ -431,12 +761,26 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     lienzo.remove();
     escena.traverse(o => { o.geometry?.dispose(); });
     Object.values(materiales).forEach(x => x.dispose());
+    escena.environment.dispose(); [texPapel, texRelieve, texNube].forEach(t => t.dispose());
     renderer.dispose();
   }
 
   capa.append(lienzo);
   colocar();
+  // Palo y caramelos se dibujan una vez en pequeño: así el primer golpe no da tirones
+  const ensayo = grupo(escena);
+  ensayo.scale.setScalar(1e-4);
+  if (geoCaramelo) geosCaramelo.forEach(g => ensayo.add(new THREE.Mesh(g, materiales.caramelo)));
+  ensayo.add(new THREE.Mesh(geoPalo, materiales.palo), new THREE.Mesh(geoPalo, materiales.estela0), new THREE.Sprite(polvo[0].material));
+  ensayo.children.forEach(o => { o.frustumCulled = o.castShadow = false; });
+  palo.visible = true; palo.scale.setScalar(1e-4); // con su sombra
+  const motas = [confeti, flecos, ...bolsas];
+  motas.forEach(x => { x.emitir(V(), V(), { vida: 0.02, tam: 1e-4 }); x.paso(0.001); });
   renderer.compile(escena, camara); // evita el tirón del primer fotograma
+  escena.updateMatrixWorld();
+  renderer.render(escena, camara);
+  ensayo.removeFromParent();
+  palo.visible = false; palo.scale.setScalar(1);
   requestAnimationFrame(t => { antes = t; bucle(t); });
-  return { golpe, romper, parar, get rota() { return rota; } };
+  return { golpe, romper, parar, retardo: reducido ? 0 : GOLPEA * 1000, get rota() { return rota; } };
 }
