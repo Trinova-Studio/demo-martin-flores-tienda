@@ -134,6 +134,7 @@
 
   function crearModal() {
     dlg = document.createElement('dialog');
+    window.MF.fondoQuieto(dlg);
     dlg.id = 'acceso';
     dlg.className = 'modal acceso';
     dlg.setAttribute('aria-labelledby', 'acceso-titulo');

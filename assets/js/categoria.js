@@ -109,8 +109,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Panel de filtros en móvil
   const panel = $('#filtros'), abrir = $('#abrir-filtros');
+  const velo = document.createElement('div'); // oscurece el listado; al tocarlo se cierra
+  velo.className = 'velo velo--filtros';
+  panel.before(velo);
+  if (matchMedia('(max-width: 899px)').matches) [panel, velo].forEach(MF.fondoQuieto);
+  velo.addEventListener('click', () => alternar(false));
   const alternar = abierto => {
     panel.classList.toggle('abierto', abierto);
+    velo.classList.toggle('visible', abierto);
     abrir.setAttribute('aria-expanded', abierto);
     (abierto ? fTexto : abrir).focus();
   };

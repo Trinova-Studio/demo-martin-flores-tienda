@@ -161,10 +161,10 @@
       menu.classList.toggle('abierto', abierto);
       velo.classList.toggle('visible', abierto);
       abrir.setAttribute('aria-expanded', abierto);
-      document.body.style.overflow = abierto ? 'hidden' : '';
       // Esperamos un fotograma: el panel aún está oculto (visibility) en este instante
       if (abierto) setTimeout(() => $('a', menu).focus(), 50); else abrir.focus();
     };
+    fondoQuieto(menu);
     abrir.addEventListener('click', () => alternar(true));
     cerrar.addEventListener('click', () => alternar(false));
     velo.addEventListener('click', () => alternar(false));
@@ -308,6 +308,7 @@
       d.className = 'modal';
       d.setAttribute('aria-labelledby', 'vr-titulo');
       document.body.append(d);
+      fondoQuieto(d);
       d.addEventListener('click', e => { if (e.target === d) d.close(); }); // clic fuera = cerrar
       d.addEventListener('close', () => d._origen && d._origen.focus());
     }
@@ -344,8 +345,10 @@
   }
 
   /* ---------- Horario: abierto ahora ---------- */
+  let relojMadrid = null; // crearlo cuesta: se hace una sola vez
   function horaMadrid() {
-    const partes = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+    relojMadrid ||= new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const partes = relojMadrid.formatToParts(new Date());
     const dias = { dom: 0, lun: 1, mar: 2, mié: 3, jue: 4, vie: 5, sáb: 6 };
     const g = t => (partes.find(x => x.type === t) || {}).value;
     return { dia: dias[g('weekday').replace('.', '')] ?? new Date().getDay(), min: +g('hour') * 60 + +g('minute') };
@@ -365,6 +368,27 @@
     $$('.horario tr[data-dias]').forEach(tr => tr.classList.toggle('hoy', tr.dataset.dias.split(',').includes(String(e.dia))));
   }
 
+  /* ---------- Fondo quieto ----------
+     Con una capa abierta (menú, filtros, ventana o bienvenida), el dedo solo
+     puede mover lo que esté dentro de ella. El CSS ya lo bloquea; esto cubre
+     los navegadores (sobre todo iPhone) que al llegar al final de la capa
+     siguen moviendo la página de detrás. */
+  function fondoQuieto(capa) { // se escucha en cada capa y no en toda la página, que haría el scroll más pesado
+    let x0 = 0, y0 = 0;
+    capa.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    capa.addEventListener('touchmove', e => {
+      if (e.touches.length > 1 || !e.cancelable) return; // con dos dedos se amplía: eso se deja
+      const dx = x0 - e.touches[0].clientX, dy = y0 - e.touches[0].clientY;
+      if (Math.abs(dx) > Math.abs(dy) || e.target.closest('input[type="range"]')) return; // en horizontal no hay fondo que mover
+      for (let el = e.target; el && capa.contains(el); el = el.parentElement) {
+        const sobra = el.scrollHeight - el.clientHeight;
+        if (sobra < 1 || !/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
+        if (dy > 0 ? el.scrollTop < sobra - 1 : el.scrollTop > 0) return; // aún queda por mover aquí dentro
+      }
+      e.preventDefault();
+    }, { passive: false });
+  }
+
   /* Las animaciones con el scroll las hace solo el CSS (sección 14) con
      animation-timeline: no hace falta JavaScript. */
 
@@ -373,11 +397,12 @@
     pintarCabecera();
     pintarPie();
     pintarEstadoTienda();
+    if ($('#bienvenida')) fondoQuieto($('#bienvenida'));
     // La cabecera y el pie se pintan aquí: si la dirección lleva #seccion, se vuelve a colocar
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   });
 
   // API para los scripts de cada página
   window.MF = { TIENDA, ENVIO, PRODUCTOS, CATEGORIAS, porId, carrito, $, $$, euros, escapar, sinAcentos, nombreCategoria,
-    fotoGrande, enlaceWhatsApp, tallasDe, ICONOS, tarjeta, aviso, anadirAlCarrito, vistaRapida, estadoTienda };
+    fotoGrande, enlaceWhatsApp, tallasDe, ICONOS, tarjeta, aviso, anadirAlCarrito, vistaRapida, estadoTienda, fondoQuieto };
 })();

@@ -86,19 +86,23 @@ document.addEventListener('DOMContentLoaded', () => {
     let ruta = RUTAS[0], v = { x: TIENDA[0], y: TIENDA[1], k: 0.4 }, animacion = 0, tocado = false;
 
     /* ---------- Vista: centro (x, y) en píxeles de la foto y escala k ---------- */
-    const minimo = () => Math.max(vista.clientWidth / AN, vista.clientHeight / AL);
+    // Las medidas se guardan: preguntarlas en cada fotograma obligaba a recalcular la página entera
+    let ancho = vista.clientWidth, alto = vista.clientHeight, rotulos = [], kPuesta = 0;
+    const medir = () => { ancho = vista.clientWidth; alto = vista.clientHeight; rotulos = lugares.map(el => el.firstElementChild.offsetWidth + 16); };
+    const minimo = () => Math.max(ancho / AN, alto / AL);
     const ajustar = q => {
-      const k = lim(q.k, minimo(), 1.1), mw = vista.clientWidth / 2 / k, mh = vista.clientHeight / 2 / k;
+      const k = lim(q.k, minimo(), 1.1), mw = ancho / 2 / k, mh = alto / 2 / k;
       return { k, x: lim(q.x, mw, AN - mw), y: lim(q.y, mh, AL - mh) };
     };
-    function pintar() {
-      const w = vista.clientWidth, h = vista.clientHeight, tx = w / 2 - v.x * v.k, ty = h / 2 - v.y * v.k;
+    function pintar(enMarcha) {
+      const w = ancho, h = alto, tx = w / 2 - v.x * v.k, ty = h / 2 - v.y * v.k;
       plano.style.transform = `translate(${tx}px, ${ty}px) scale(${v.k})`;
-      plano.style.setProperty('--k', v.k);
+      // Grosor de líneas y letras: rehacerlo es caro, así que en marcha solo va a saltos
+      if (enMarcha ? Math.abs(v.k / kPuesta - 1) > 0.12 : v.k !== kPuesta) { kPuesta = v.k; plano.style.setProperty('--k', v.k); }
       for (const [el, x, y] of puntos) el.style.transform = `translate(${tx + x * v.k}px, ${ty + y * v.k}px)`;
       // Un rótulo que no cabe entero se esconde
       lugares.forEach((el, i) => {
-        const [, x, y, lado] = LUGARES[i], px = tx + x * v.k, py = ty + y * v.k, a = el.firstElementChild.offsetWidth + 16;
+        const [, x, y, lado] = LUGARES[i], px = tx + x * v.k, py = ty + y * v.k, a = rotulos[i];
         const x0 = lado === 'izq' ? px - a : px - 6, x1 = lado === 'izq' ? px + 6 : px + a;
         el.classList.toggle('mapa__lugar--fuera', x0 < 4 || x1 > w - 4 || py < 16 || py > h - 34 || (x1 > w - 64 && py < 118));
       });
@@ -117,13 +121,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const paso = t => {
         const p = lim((t - t0) / 700, 0, 1), e = 1 - (1 - p) ** 3;
         v = { x: a.x + (meta.x - a.x) * e, y: a.y + (meta.y - a.y) * e, k: a.k * (meta.k / a.k) ** e };
-        pintar();
+        pintar(p < 1);
         if (p < 1) animacion = requestAnimationFrame(paso);
       };
       animacion = requestAnimationFrame(paso);
     }
     function encuadrar(suave) {
-      const [x, y] = ruta.desde, w = vista.clientWidth, h = vista.clientHeight, dx = x - TIENDA[0], dy = y - TIENDA[1];
+      medir();
+      const [x, y] = ruta.desde, w = ancho, h = alto, dx = x - TIENDA[0], dy = y - TIENDA[1];
       // Lo que ocupan en pantalla el pin y la salida con su rótulo; arriba a la derecha están los botones
       const anchoPin = 50 + $('.mapa__rotulo', caja).offsetWidth, anchoOrigen = 20 + origen.firstElementChild.offsetWidth;
       const hueco = dy < 0 ? [0, 62] : [62, 0];
@@ -155,9 +160,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /* ---------- Arrastrar y ampliar ---------- */
     const dedos = new Map();
-    const zoom = (f, cx = vista.clientWidth / 2, cy = vista.clientHeight / 2, suave) => {
+    const zoom = (f, cx = ancho / 2, cy = alto / 2, suave) => {
       tocado = true;
-      const k = lim(v.k * f, minimo(), 1.1), dx = cx - vista.clientWidth / 2, dy = cy - vista.clientHeight / 2;
+      const k = lim(v.k * f, minimo(), 1.1), dx = cx - ancho / 2, dy = cy - alto / 2;
       ir({ k, x: v.x + dx / v.k - dx / k, y: v.y + dy / v.k - dy / k }, suave);
     };
     $$('[data-zoom]', caja).forEach(b => b.addEventListener('click', () => zoom(+b.dataset.zoom, undefined, undefined, true)));
@@ -202,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('click', e => { if (!ficha.hidden && !vista.contains(e.target)) ver(false); });
 
     elegir(0, false);
-    new ResizeObserver(() => { if (vista.clientWidth) tocado ? ir(v, false) : encuadrar(false); }).observe(vista);
+    new ResizeObserver(() => { if (vista.clientWidth) { medir(); tocado ? ir(v, false) : encuadrar(false); } }).observe(vista);
     // La ruta se traza cuando el mapa entra en pantalla
     new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { caja.classList.add('mapa--visto'); o.disconnect(); } }), { threshold: 0.3 }).observe(vista);
   });

@@ -15,7 +15,7 @@
      (Rig.grietas). Se emite desde los que están abiertos, en la dirección
      en la que mira la superficie: sale por la grieta y hacia fuera.
    - Relleno: por las grietas no se ve negro, sino papelillos y caramelos
-     (función relleno del sombreador). En cada boca asoman caramelos de
+     (textura de texturaRelleno). En cada boca asoman caramelos de
      verdad, pegados al hueso, que se sueltan de uno en uno; mientras tanto
      va cayendo confeti (ver «Bocas»).
    - Materiales: papel de seda con sus cortes, arrugas y relieve
@@ -28,8 +28,15 @@
    - Golpe: todo se congela un instante con el palo hundido (PAUSA), el
      cuerpo se abolla en ese punto (uHunde), la escena tiembla y se acerca, y
      saltan polvo, flecos arrancados y confeti. Cada golpe pega más fuerte.
+   - Carga: el trabajo va repartido para no congelar el móvil. Los
+     sombreadores se preparan en segundo plano (compileAsync) mientras se ve
+     la imagen de la piñata, y todo se dibuja una vez, por tandas, antes de
+     enseñarlo: el parón de la gráfica al estrenar cada material ocurre
+     detrás de la imagen y no en el primer golpe. iniciar() lo deja listo y
+     mostrar() lo pone en pantalla, con los golpes que ya se hayan dado.
    - Rotura: los huesos se sueltan del esqueleto y cada trozo vuela con su
-     propia velocidad, con caramelos y mucho confeti.
+     propia velocidad, con caramelos y mucho confeti. La cuerda, ya sin
+     peso, sale disparada hacia arriba (RECOGE).
    ===================================================================== */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -44,37 +51,49 @@ const COLGADO_Y = 0.62;                           // altura del nudo de la cuerd
 const EJE_X = 0.08;                               // la cuerda no está en x = 0
 const GOLPEA = 0.27;                              // segundos que tarda el palo en llegar (con el impulso)
 const PAUSA = [0, 0.07, 0.09, 0.13];              // segundos congelados en cada golpe
+const RECOGE = [0.08, 0.38];                      // la cuerda, al romperse: cuándo empieza a subir y cuánto tarda
+const A_LA_VEZ = 3;                               // sombreadores que se preparan a la vez
 const FRENTE = 0.42;                              // giro de reposo: enseña la cara
 
 const az = (a, b) => a + Math.random() * (b - a);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 /* Relleno: papelillos sueltos, unos encima de otros y cada uno con su giro.
-   Cuatro capas; las de abajo, más en sombra, y cada papel oscurece un poco
-   lo que tiene debajo. */
-const glsl = c => { const k = new THREE.Color(c); return `vec3(${[k.r, k.g, k.b].map(v => v.toFixed(3)).join()})`; };
-const RELLENO = `
-  vec2 azar2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
-  vec3 relleno(vec3 r) {
-    vec2 q = r.xy + r.z * vec2(0.8, 0.45);
-    vec3 c = vec3(0.16, 0.07, 0.04);
-    for (int l = 0; l < 4; l++) {
-      vec2 u = q * 11.0 + vec2(float(l) * 3.37, float(l) * 5.71), celda = floor(u), t = azar2(celda + float(l) * 17.0), e = azar2(celda + 40.0 + float(l));
-      float giro = t.x * 6.28, co = cos(giro), se = sin(giro);
-      vec2 h = fract(u) - 0.5 - (e - 0.5) * 0.25;
-      h = vec2(co * h.x + se * h.y, co * h.y - se * h.x);
-      float d = max(abs(h.x) - 0.36, abs(h.y) - 0.23), luz = 0.5 + 0.17 * float(l);
-      vec3 papel = t.y < 0.22 ? ${glsl('#FF5470')} : t.y < 0.44 ? ${glsl('#FFB81C')} : t.y < 0.62 ? ${glsl('#3D5BFF')} : t.y < 0.82 ? ${glsl('#13B58D')} : ${glsl('#FFFFFF')};
-      c *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.09, d));
-      c = mix(c, papel * luz * (0.85 + 0.6 * (h.x + 0.3) * e.x), 1.0 - smoothstep(-0.012, 0.012, d));
+   Cuatro capas; las de abajo, más en sombra, y cada papel oscurece un poco lo
+   que tiene debajo. Se dibuja una vez en una textura que se repite sin
+   costuras: calcularlo en el sombreador tardaba demasiado en prepararse. */
+const LADO_RELLENO = 1.5; // unidades del modelo que ocupa la textura
+function texturaRelleno() {
+  const T = 512, N = 16, celda = T / N, c = document.createElement('canvas'), k = new THREE.Color();
+  c.width = c.height = T;
+  const x = c.getContext('2d'), tono = (color, luz) => k.set(color).multiplyScalar(luz).getStyle();
+  x.fillStyle = k.setRGB(0.16, 0.07, 0.04).getStyle(); x.fillRect(0, 0, T, T);
+  for (let l = 0; l < 4; l++) for (let i = 0; i < N * N; i++) {
+    const cx = (i % N + 0.5 + l * 0.37 + az(-0.13, 0.13)) * celda, cy = (Math.floor(i / N) + 0.5 + l * 0.71 + az(-0.13, 0.13)) * celda;
+    const t = Math.random(), color = t < 0.22 ? '#FF5470' : t < 0.44 ? '#FFB81C' : t < 0.62 ? '#3D5BFF' : t < 0.82 ? '#13B58D' : '#FFFFFF';
+    const giro = az(0, 6.28), luz = 0.5 + 0.17 * l, an = celda * 0.72, al = celda * 0.46, brillo = Math.random();
+    const papel = x.createLinearGradient(-an / 2, 0, an / 2, 0);
+    papel.addColorStop(0, tono(color, luz * 0.83)); papel.addColorStop(1, tono(color, luz * (0.85 + 0.4 * brillo)));
+    for (const dx of [-T, 0, T]) for (const dy of [-T, 0, T]) { // lo que se sale por un lado entra por el otro
+      if (Math.abs(cx + dx - T / 2) > T / 2 + celda || Math.abs(cy + dy - T / 2) > T / 2 + celda) continue;
+      x.setTransform(Math.cos(giro), Math.sin(giro), -Math.sin(giro), Math.cos(giro), cx + dx, cy + dy);
+      x.fillStyle = 'rgba(20, 8, 4, .22)';
+      x.fillRect(-an / 2 - 2.5, -al / 2 - 2.5, an + 5, al + 5); x.fillRect(-an / 2 - 1, -al / 2 - 1, an + 2, al + 2);
+      x.fillStyle = papel; x.fillRect(-an / 2, -al / 2, an, al);
     }
-    return c;
-  }`;
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const RELLENO = `
+  uniform sampler2D uRelleno;
+  vec3 relleno(vec3 r) { return textureLod(uRelleno, (r.xy + r.z * vec2(0.8, 0.45)) / ${LADO_RELLENO.toFixed(1)}, 0.0).rgb; }`;
 
 /* Grietas dibujadas en el papel. Por cada golpe: 5 ramas en zigzag que salen
    del punto golpeado, se afinan y crecen (uLargo). Devuelve la distancia al
    borde de la grieta más cercana (negativa = dentro). */
-const MAX_GOLPES = 6;
+const MAX_GOLPES = 3; // cada golpe de más encarece mucho preparar el sombreador
 const GRIETA = `
   varying vec3 vReposo;
   uniform vec3 uGolpe[${MAX_GOLPES}], uEjeU[${MAX_GOLPES}], uEjeV[${MAX_GOLPES}];
@@ -147,7 +166,7 @@ function mover(m, dt) {
   m.x += m.v * dt;
 }
 
-export async function iniciar({ capa, boton, reducido, golpesTotal }) {
+export async function iniciar({ capa, boton, reducido, golpesTotal, abandonada = () => false, ocupada = () => false }) {
   /* ---------- Renderizador (si no hay WebGL, lanza y se usa la imagen) ---------- */
   const lienzo = document.createElement('canvas');
   lienzo.className = 'pinata3d';
@@ -158,6 +177,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   let calidad = 1; // baja sola, antes del primer golpe, si el equipo no llega (ver bucle)
   const nitidez = () => Math.min(estrecho ? Math.min(devicePixelRatio || 1, 1.75) : 1.5, Math.sqrt(2.5e6 / (innerWidth * innerHeight))) * calidad;
 
+  renderer.debug.checkShaderErrors = false; // comprobarlos obliga a esperar a la gráfica
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.22;
   renderer.shadowMap.enabled = true;
@@ -166,6 +186,9 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   const cargador = new THREE.TextureLoader();
   const [gltf, texPapel, texRelieve] = await Promise.all([new GLTFLoader().loadAsync(MODELO), cargador.loadAsync(TEXTURA('papel')), cargador.loadAsync(TEXTURA('papel-relieve'))]).catch(e => { renderer.dispose(); throw e; });
 
+  // Entre fase y fase deja pintar y atender toques; si la imagen se está moviendo por un golpe, espera a que acabe
+  const respiro = async () => { do await new Promise(f => setTimeout(f, ocupada() ? 60 : 0)); while (ocupada() && !abandonada()); };
+  await respiro();
   const escena = new THREE.Scene();
   const camara = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
   camara.position.z = 12;
@@ -193,7 +216,8 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
 
   // El papel lleva las grietas: por dentro, oscuro; en el borde, cartón rasgado
   const lista = f => Array.from({ length: MAX_GOLPES }, f);
-  const marcas = { uRama: { value: RAMAS }, uReposo: { value: new THREE.Matrix4() }, uReposoInv: { value: new THREE.Matrix4() }, uMira: { value: lista(() => V()) }, uHunde: { value: new Array(MAX_GOLPES).fill(0) }, uGolpe: { value: lista(() => V()) }, uEjeU: { value: lista(() => V(1)) }, uEjeV: { value: lista(() => V(0, 1)) }, uLargo: { value: new Array(MAX_GOLPES).fill(0) } };
+  const texRelleno = texturaRelleno();
+  const marcas = { uRelleno: { value: texRelleno }, uRama: { value: RAMAS }, uReposo: { value: new THREE.Matrix4() }, uReposoInv: { value: new THREE.Matrix4() }, uMira: { value: lista(() => V()) }, uHunde: { value: new Array(MAX_GOLPES).fill(0) }, uGolpe: { value: lista(() => V()) }, uEjeU: { value: lista(() => V(1)) }, uEjeV: { value: lista(() => V(0, 1)) }, uLargo: { value: new Array(MAX_GOLPES).fill(0) } };
   const metaLargo = new Array(MAX_GOLPES).fill(0), hunde = lista(() => muelle(5.5, 13));
   materiales.papel.onBeforeCompile = s => {
     Object.assign(s.uniforms, marcas);
@@ -209,7 +233,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   for (const n of ['logo', 'oro', 'ojo']) materiales[n].onBeforeCompile = materiales.papel.onBeforeCompile; // también se abollan y se agrietan
   // Lo que se ve entre dos trozos separados también es relleno
   materiales.interior.onBeforeCompile = s => {
-    s.uniforms.uReposo = marcas.uReposo;
+    s.uniforms.uReposo = marcas.uReposo; s.uniforms.uRelleno = marcas.uRelleno;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uReposo;\nvarying vec3 vReposo;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReposo = (uReposo * vec4(position, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vReposo;\n${RELLENO}`)
@@ -219,6 +243,17 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   // Un material de sombra para lo que tiene huesos y otro para lo rígido: si comparten uno, Three.js lo reconfigura en cada objeto y fotograma
   const sombraPiel = materiales.sombraPiel = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   const sombraRigida = materiales.sombraRigida = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  /* El GLB viaja comprimido en enteros. En decimales la gráfica los lee tal
+     cual; con enteros, Windows rehace cada sombreador al dibujarlo por primera
+     vez y se congela casi un segundo. */
+  function aDecimales(geo) {
+    for (const [n, a] of Object.entries(geo.attributes)) {
+      if (a.array instanceof Float32Array) continue;
+      const k = a.itemSize, f = new Float32Array(a.count * k);
+      for (let i = 0; i < a.count; i++) for (let j = 0; j < k; j++) f[i * k + j] = a.getComponent(i, j);
+      geo.setAttribute(n, new THREE.BufferAttribute(f, k));
+    }
+  }
   const modelo = gltf.scene;
   const mallas = [];
   let geoCaramelo = null, geosCaramelo = [];
@@ -250,6 +285,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     if (!o.isMesh) return;
     o.material = materiales[o.material.name] || materiales.papel;
     o.frustumCulled = false;
+    aDecimales(o.geometry);
     o.castShadow = o.receiveShadow = true;
     if (!o.material.map) o.customDepthMaterial = sombraPiel;
     mallas.push(o);
@@ -261,6 +297,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
      efectos: lo que ya va por libre (confeti, caramelos y trozos) */
   const grupo = padre => { const g = new THREE.Group(); padre.add(g); return g; };
   const raiz = grupo(escena), efectos = grupo(raiz), columpio = grupo(raiz), colgada = grupo(columpio), giro = grupo(colgada), aplasta = grupo(giro);
+  const cuerda = grupo(colgada);
   aplasta.add(modelo);
   modelo.position.set(-EJE_X, -COLGADO_Y, 0); // el nudo queda en el origen
   /* Cuerda de yute: tres hebras retorcidas de verdad (geometría, no dibujo),
@@ -276,7 +313,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   }
   const texCuerda = new THREE.CanvasTexture(fibra);
   texCuerda.colorSpace = THREE.SRGBColorSpace; texCuerda.wrapS = texCuerda.wrapT = THREE.RepeatWrapping; texCuerda.anisotropy = 4;
-  materiales.cuerda = fisico({ map: texCuerda, bumpMap: texCuerda, bumpScale: 2.5, roughness: 0.95, vertexColors: true, envMapIntensity: 0.8 });
+  materiales.cuerda = fisico({ map: texCuerda, bumpMap: texCuerda, bumpScale: 2.5, roughness: 0.95, vertexColors: true, envMapIntensity: 0.8, forceSinglePass: true, transparent: true }); // transparent: para compartir sombreador con el palo
   function soga(curva, radio, { paso = radio * 4.6, pelos = 60, punta = 0 } = {}) {
     const largo = curva.getLength(), n = Math.ceil(largo / paso * 11), LADOS = 7, marco = curva.computeFrenetFrames(n, false);
     const pos = [], uv = [], col = [], ind = [], u = V(), w = V(), c = V(), q = V();
@@ -307,7 +344,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setIndex(ind); geo.computeVertexNormals();
     const o = new THREE.Mesh(geo, materiales.cuerda);
-    o.castShadow = o.receiveShadow = true; o.customDepthMaterial = sombraRigida; o.frustumCulled = false; colgada.add(o);
+    o.castShadow = o.receiveShadow = true; o.customDepthMaterial = sombraRigida; o.frustumCulled = false; cuerda.add(o);
     return o;
   }
   const curva = p => new THREE.CatmullRomCurve3(p);
@@ -316,6 +353,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   soga(curva(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2; return V(Math.sin(a) * 0.12, -0.11 - Math.cos(a) * 0.13, Math.sin(a) * 0.05); })), 0.042);
   soga(curva([...Array.from({ length: 41 }, (_, i) => { const a = i / 40 * Math.PI * 8; return V(Math.cos(a) * 0.076, 0.02 + i / 40 * 0.27, Math.sin(a) * 0.076); }), V(0.14, 0.31, 0.06), V(0.2, 0.22, 0.09), V(0.23, 0.08, 0.1)]), 0.038, { pelos: 150, punta: 0.14 });
 
+  await respiro();
   /* ---------- Huesos: pose de reposo en ejes del modelo ---------- */
   escena.updateMatrixWorld(true);
   const invModelo = modelo.matrixWorld.clone().invert();
@@ -341,16 +379,20 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
      de mover los 30.000 triángulos se lleva el rayo a la pose de reposo de cada
      hueso y solo se miran los trozos por los que pasa. */
   const dianas = new Map(); // hueso → { esfera, tri: [x, y, z × 3 …] }
-  for (const o of mallas.filter(o => o.material === materiales.papel || o.material === materiales.logo)) {
-    const pos = o.geometry.attributes.position, idx = o.geometry.index, sk = o.geometry.attributes.skinIndex, v = V();
-    for (let i = 0; i < idx.count; i += 3) {
-      const h = sk.getX(idx.getX(i));
-      if (!dianas.has(h)) dianas.set(h, { tri: [] });
-      for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, idx.getX(i + k)).applyMatrix4(marcas.uReposo.value); dianas.get(h).tri.push(v.x, v.y, v.z); }
+  function montarDianas() { // se monta con la piñata ya en pantalla (o al primer golpe, si llega antes)
+    if (dianas.size) return;
+    for (const o of mallas.filter(o => o.material === materiales.papel || o.material === materiales.logo)) {
+      const pos = o.geometry.attributes.position, idx = o.geometry.index, sk = o.geometry.attributes.skinIndex, v = V();
+      for (let i = 0; i < idx.count; i += 3) {
+        const h = sk.getX(idx.getX(i));
+        if (!dianas.has(h)) dianas.set(h, { tri: [] });
+        for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, idx.getX(i + k)).applyMatrix4(marcas.uReposo.value); dianas.get(h).tri.push(v.x, v.y, v.z); }
+      }
     }
+    for (const d of dianas.values()) { d.tri = new Float32Array(d.tri); d.esfera = new THREE.Box3().setFromArray(d.tri).getBoundingSphere(new THREE.Sphere()); }
   }
-  for (const d of dianas.values()) { d.tri = new Float32Array(d.tri); d.esfera = new THREE.Box3().setFromArray(d.tri).getBoundingSphere(new THREE.Sphere()); }
   function buscarImpacto(rayo) {
+    montarDianas();
     const m = new THREE.Matrix4(), inv = new THREE.Matrix4(), r = new THREE.Ray(), a = V(), b = V(), c = V(), q = V();
     let mejor = null, lejos = Infinity;
     for (const [hueso, d] of dianas) {
@@ -401,6 +443,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     cabeza: muelle(2.1, 4), orejas: muelle(3.6, 5), cola: muelle(1.7, 2.4),
   };
 
+  await respiro();
   /* ---------- Partículas ---------- */
   const confeti = crearConfeti({ padre: efectos, max: estrecho ? 420 : 800, colores: COLORES });
   const bolsas = geosCaramelo.map(geometria => crearConfeti({ padre: efectos, max: 34, geometria, escala: 1.25 }));
@@ -508,12 +551,13 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   });
   const texPalo = new THREE.CanvasTexture(lona);
   texPalo.colorSpace = THREE.SRGBColorSpace; texPalo.anisotropy = 4;
-  materiales.palo = fisico({ map: texPalo, bumpMap: texPalo, bumpScale: 1.5, roughness: 0.55, transparent: true, side: THREE.FrontSide });
+  materiales.palo = fisico({ map: texPalo, bumpMap: texPalo, bumpScale: 1.5, roughness: 0.55, vertexColors: true, forceSinglePass: true, transparent: true });
   const geoPalo = new THREE.CapsuleGeometry(0.078, LARGO_PALO, 8, 20).translate(0, LARGO_PALO / 2, 0);
   { // más grueso en la punta que en la mano
     const p = geoPalo.attributes.position, uv = geoPalo.attributes.uv; // la veta, repartida a lo largo
     for (let i = 0; i < p.count; i++) { uv.setY(i, (p.getY(i) + 0.08) / (LARGO_PALO + 0.16)); const k = 0.68 + 0.42 * THREE.MathUtils.clamp(p.getY(i) / LARGO_PALO, 0, 1); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
     geoPalo.computeVertexNormals();
+    geoPalo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 3).fill(1), 3));
   }
   const palo = grupo(efectos); // el origen es la mano; la punta queda en +Y
   palo.add(new THREE.Mesh(geoPalo, materiales.palo));
@@ -611,6 +655,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   /* ---------- Bucle ---------- */
   let vivo = true, rota = false, pausa = 0, tRota = 0, golpes = 0, reloj = 0, antes = performance.now(), resto = 0;
   const ritmo = [];
+  let sombraLenta = false, cuadro = 0;
   const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 
   function fisica(dt) {
@@ -654,10 +699,10 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   function bucle(ahora) {
     if (!vivo) return;
     requestAnimationFrame(bucle);
-    // En reposo se mira si el equipo llega a 50 fps; si no, se baja un poco la nitidez (dos veces como mucho)
-    if (!golpes && calidad > 0.6 && ahora > antes) {
+    // En reposo se mira si el equipo llega a 50 fps; si no, se baja un poco la nitidez (dos veces como mucho) y, si aún no basta, las sombras van a medio ritmo
+    if (!golpes && !sombraLenta && ahora > antes) {
       ritmo.push(ahora - antes);
-      if (ritmo.length === 40) { if (ritmo.sort((a, b) => a - b)[20] > 20) { calidad *= 0.8; W = 0; } ritmo.length = 0; }
+      if (ritmo.length === 40) { if (ritmo.sort((a, b) => a - b)[20] > 20) { if (calidad > 0.7) { calidad *= 0.8; W = 0; } else { sombraLenta = true; renderer.shadowMap.autoUpdate = false; } } ritmo.length = 0; }
     }
     let dt = Math.min((ahora - antes) / 1000, 0.05);
     antes = ahora;
@@ -678,30 +723,36 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     if (!rota && !reducido) vaciar(dt);
     confeti.paso(dt); flecos.paso(dt); moverPolvo(dt);
     if (caramelos) caramelos.paso(dt);
+    if (rota && cuerda.visible) { // sin peso, la cuerda sube de golpe y se pierde por arriba
+      const u = (tRota - RECOGE[0]) / RECOGE[1];
+      cuerda.position.y = L * 1.15 * Math.max(0, u) ** 2;
+      cuerda.visible = u < 1;
+    }
+    if (sombraLenta && cuadro++ % 2) renderer.shadowMap.needsUpdate = true;
     renderer.render(escena, camara);
     if (rota && (tRota += dt) > 3.4) {
-      lienzo.style.opacity = Math.max(0, 1 - (tRota - 3.4) / 0.6); // la cuerda y el último papelillo se funden
+      lienzo.style.opacity = Math.max(0, 1 - (tRota - 3.4) / 0.6); // el último papelillo se funde
       if (tRota > 4) parar();
     }
   }
 
   /* ---------- Golpe ---------- */
   const rayo = new THREE.Raycaster();
-  function golpe({ x, y, conRaton, numero }) {
+  const apunta = (px, py) => {
+    rayo.setFromCamera(new THREE.Vector2((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2), camara);
+    return buscarImpacto(rayo.ray);
+  };
+  function golpe({ x, y, conRaton, numero, quieto }) { // quieto: ya se dio sobre la imagen; solo se marca la grieta
     if (viaje && !viaje.dado) { viaje.dado = true; viaje.impacto(); } // dos clics muy seguidos
     // Con teclado, un punto al azar del costado
     if (!conRaton) { const e = modelo.localToWorld(V(az(-0.4, 0.6), az(-0.3, 0.25), 0.5)).project(camara); x = (e.x + 1) / 2 * innerWidth; y = (1 - e.y) / 2 * innerHeight; }
-    const apunta = (px, py) => {
-      rayo.setFromCamera(new THREE.Vector2((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2), camara);
-      return buscarImpacto(rayo.ray);
-    };
     let da = apunta(x, y);
     if (!da) { // fuera de la silueta: se acerca hacia la barriga hasta tocar al burro
       const c = modelo.localToWorld(V(0.1, -0.05, 0)).project(camara), cx = (c.x + 1) / 2 * innerWidth, cy = (1 - c.y) / 2 * innerHeight;
       for (let k = 1; k <= 6 && !da; k++) da = apunta(x + (cx - x) * k / 6, y + (cy - y) * k / 6);
     }
     const p = da ? da.point : modelo.localToWorld(V(0.1, 0, 0.45));
-    if (reducido) { impacto(da, p, numero); return; }
+    if (reducido || quieto) { impacto(da, p, numero, true); return; }
     // Entre el clic y el golpe la piñata se ha movido un poco: se vuelve a mirar qué hay en ese punto
     const s = p.clone().project(camara), sx = (s.x + 1) / 2 * innerWidth, sy = (1 - s.y) / 2 * innerHeight;
     lanzarPalo(p, () => { const db = apunta(sx, sy) || da; impacto(db, db ? db.point : p, numero); });
@@ -715,10 +766,10 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   }
 
   // El golpe en sí: grieta, boca por la que sale el relleno, sacudida y salpicadura
-  function impacto(da, p, numero) {
+  function impacto(da, p, numero, quieto = reducido) {
     if (rota) return;
     golpes = numero;
-    if (numero >= golpesTotal && !reducido) { // el último no empuja: la parte ahí mismo
+    if (numero >= golpesTotal && !quieto) { // el último no empuja: la parte ahí mismo
       const boca = efectos.worldToLocal(p.clone());
       pausa = 0.05;
       m.acerca.x += 0.07;
@@ -740,7 +791,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     metaLargo[n] = 0.85;
     if (da) abrirBoca(hueso, local, camara.position.clone().sub(p).normalize(), numero);
     for (let k = 0; k < n; k++) metaLargo[k] *= 1.28; // las grietas anteriores también crecen
-    if (reducido) metaLargo.forEach((l, i) => { marcas.uLargo.value[i] = l; });
+    if (quieto) metaLargo.forEach((l, i) => { marcas.uLargo.value[i] = l; });
 
     // Los trozos de esa zona se separan; el resto ni se entera
     const fuerza = numero * 5 / golpesTotal; // con menos golpes, cada uno abre más
@@ -748,10 +799,10 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     for (const t of trozos) {
       const cerca = Math.exp(-t.h.centro.distanceToSquared(local) / 0.26);
       t.abre.meta = Math.min(0.19, t.abre.meta + dano * cerca * 0.8);
-      if (reducido) t.abre.x = t.abre.meta; else t.abre.v += cerca * (3 + numero);
+      if (quieto) t.abre.x = t.abre.meta; else t.abre.v += cerca * (3 + numero);
     }
 
-    if (!reducido) {
+    if (!quieto) {
       const cx = raiz.position.x, lado = p.x < cx ? 1 : -1; // golpe por la izquierda: se va a la derecha
       const brazo = THREE.MathUtils.clamp(Math.abs(p.x - cx) / raiz.scale.x, 0.25, 1.2);
       const f = 1 + (numero - 1) * 0.3; // cada golpe, más fuerte que el anterior
@@ -814,7 +865,6 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     }
     levantarPolvo(desde || centro, 2.6);
     for (let i = 0; i < 110; i++) { const a = az(0, Math.PI * 2), f = az(2, 8); flecos.emitir(centro.clone(), V(Math.cos(a) * f, Math.sin(a) * f + 2.5, az(-1, 2.5)), { vida: az(2, 3.4), tam: az(0.8, 1.4), gravedad: 5, freno: 1.8 }); }
-    m.z.v += az(-1.4, 1.4); // la cuerda, ya sin peso, se queda bailando
   }
 
   function parar() {
@@ -823,13 +873,20 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     lienzo.remove();
     escena.traverse(o => { o.geometry?.dispose(); });
     Object.values(materiales).forEach(x => x.dispose());
-    escena.environment.dispose(); [texPapel, texRelieve, texNube].forEach(t => t.dispose());
+    escena.environment.dispose(); [texPapel, texRelieve, texRelleno, texCuerda, texPalo, texNube].forEach(t => t.dispose());
     renderer.dispose();
   }
 
-  capa.append(lienzo);
+  /* ---------- Ensayo: se dibuja todo una vez antes de enseñarlo ---------- */
+  // Espera a que la gráfica acabe de verdad lo que se le ha mandado
+  const gl = renderer.getContext();
+  async function graficaLibre() {
+    const v = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t = performance.now();
+    gl.flush();
+    do await new Promise(f => setTimeout(f, 8)); while (v && gl.clientWaitSync(v, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - t < 4000);
+    gl.deleteSync(v);
+  }
   colocar();
-  // Palo y caramelos se dibujan una vez en pequeño: así el primer golpe no da tirones
   const ensayo = grupo(escena);
   ensayo.scale.setScalar(1e-4);
   if (geoCaramelo) geosCaramelo.forEach(g => ensayo.add(new THREE.Mesh(g, materiales.caramelo)));
@@ -838,12 +895,49 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   palo.visible = true; palo.scale.setScalar(1e-4); // con su sombra
   const motas = [confeti, flecos, ...bolsas];
   motas.forEach(x => { x.emitir(V(), V(), { vida: 0.02, tam: 1e-4 }); x.paso(0.001); });
-  renderer.compile(escena, camara); // evita el tirón del primer fotograma
+  // Los sombreadores se preparan de pocos en pocos (todos a la vez bloquean la pantalla más de un segundo)
+  // y luego se dibuja un material cada vez: varios parones muy cortos en lugar de uno largo
+  const piezas = [];
+  escena.traverse(o => { if ((o.isMesh || o.isSprite) && o.visible) piezas.push(o); });
+  const tandas = new Map();
+  for (const o of piezas) { o.visible = false; if (!tandas.has(o.material)) tandas.set(o.material, []); tandas.get(o.material).push(o); }
   escena.updateMatrixWorld();
-  renderer.render(escena, camara);
+  const porPreparar = [...tandas.values()];
+  await Promise.all(Array.from({ length: A_LA_VEZ }, async () => {
+    while (porPreparar.length && !abandonada()) {
+      await respiro();
+      await Promise.all((porPreparar.shift() || []).map(o => renderer.compileAsync(o, camara, escena)));
+    }
+  }));
+  for (const tanda of tandas.values()) {
+    await respiro();
+    if (abandonada()) { parar(); return null; }
+    colocar(); // la ventana ha podido cambiar durante la espera
+    tanda.forEach(o => { o.visible = true; });
+    renderer.render(escena, camara);
+    await graficaLibre();
+    if (abandonada()) { parar(); return null; }
+    tanda.forEach(o => { o.visible = false; });
+  }
+  piezas.forEach(o => { o.visible = true; });
   ensayo.removeFromParent();
   palo.visible = false; palo.scale.setScalar(1);
-  rayo.setFromCamera(new THREE.Vector2(0, 0.1), camara); buscarImpacto(rayo.ray); // en caliente para el primer golpe
-  requestAnimationFrame(t => { antes = t; bucle(t); });
-  return { golpe, romper, parar, retardo: reducido ? 0 : GOLPEA * 1000, get rota() { return rota; } };
+  await respiro();
+  montarDianas();
+  await respiro();
+  apunta(innerWidth / 2, innerHeight * 0.45); // en caliente para el primer golpe
+  renderer.render(escena, camara);
+  await graficaLibre();
+  if (abandonada()) { parar(); return null; }
+
+  function mostrar(dados = []) { // dados: golpes que ya se han dado sobre la imagen
+    if (!vivo) return;
+    colocar(); escena.updateMatrixWorld();
+    dados.forEach((d, i) => golpe({ ...d, numero: i + 1, quieto: true }));
+    pintar(); escena.updateMatrixWorld();
+    renderer.render(escena, camara);
+    capa.append(lienzo);
+    requestAnimationFrame(t => { antes = t; bucle(t); });
+  }
+  return { mostrar, golpe, romper, parar, retardo: reducido ? 0 : GOLPEA * 1000, get rota() { return rota; } };
 }
