@@ -469,9 +469,20 @@
   const nuevoNumeroPedido = () =>
     'MF-' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).toUpperCase().slice(-8);
 
-  /** Guarda un pedido (con o sin cuenta). Devuelve { ok, error, sinConexion } */
-  async function guardarPedido(pedido) {
+  /** Guarda un pedido (con o sin cuenta). Devuelve { ok, error, sinConexion, captcha }.
+      Con CAPTCHA (config.js → turnstile) lo guarda la función «crear-pedido»,
+      que comprueba el token antes; captcha: true si el token no vale. */
+  const CAPTCHA = CONF.turnstile || '';
+  async function guardarPedido(pedido, tokenCaptcha) {
     if (!sb) return { ok: false, sinConexion: true };
+    if (CAPTCHA) {
+      const { error } = await sb.functions.invoke('crear-pedido', { body: { pedido, captcha: tokenCaptcha || '' } });
+      if (!error) return { ok: true };
+      let codigo = '';
+      try { codigo = (await error.context.json()).error; } catch (e) { /* sin cuerpo */ }
+      console.warn('Pedido no guardado', codigo || error);
+      return { ok: false, error, captcha: codigo === 'captcha' };
+    }
     const { error } = await sb.from('pedidos').insert({ ...pedido, usuario: uid() || null });
     if (error) console.warn('Pedido no guardado', error);
     return { ok: !error, error };
@@ -504,7 +515,7 @@
 
   window.MFCuenta = {
     sb, estado, listo, BASE, ESTADOS,
-    abrirAcceso, salir, traducir,
+    abrirAcceso, salir, traducir, CAPTCHA,
     guardarPerfil, alternarFavorito, guardarPedido, nuevoNumeroPedido,
   };
 })();

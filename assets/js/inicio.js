@@ -1,5 +1,5 @@
-/* Página de inicio: mosaico del escaparate, directorio de secciones,
-   favoritos y tira de Reyes. Todo con productos reales del catálogo. */
+/* Página de inicio: secciones, selección de productos, tira de Reyes y
+   carrusel de reseñas. Los productos salen del catálogo de la tienda. */
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
   const { PRODUCTOS, CATEGORIAS, $, $$, tarjeta, escapar, euros, enlaceWhatsApp } = window.MF;
@@ -8,24 +8,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // Enlaces de WhatsApp con mensaje (data-texto) y número de la tienda
   $$('.js-whatsapp').forEach(a => { a.href = enlaceWhatsApp(a.dataset.texto || 'Hola, tengo una consulta'); });
 
-  // Mosaico: tres columnas de fotos reales (disfraces / piñatas y Reyes / golosinas y fiesta)
-  const foto = (p, i) => `<a href="producto.html?id=${p.id}"><img src="${p.img}" alt="${escapar(p.nombre)}" width="324" height="405"${i ? ' loading="lazy"' : ''}></a>`;
-  const columnas = [
-    deCategoria('disfraces').slice(0, 3),
-    [...deCategoria('pinatas').slice(0, 2), deCategoria('navidad')[0]],
-    [...deCategoria('golosinas').slice(0, 2), deCategoria('fiesta')[0]],
-  ];
-  $('#mosaico').innerHTML = columnas.map(c => `<div class="mosaico__col">${c.filter(Boolean).map(foto).join('')}</div>`).join('');
-
-  // Directorio de secciones: nombre grande, foto al pasar el ratón y nº real de artículos en la web actual
-  $('#directorio').innerHTML = CATEGORIAS.map((c, i) => {
-    const p = deCategoria(c.slug)[(i % 3) + 3] || deCategoria(c.slug)[0];
-    return `<li><a href="categoria.html?c=${c.slug}">
-        ${p ? `<img src="${p.img}" alt="" loading="lazy" width="150" height="190">` : ''}
-        <span class="directorio__nombre">${escapar(c.nombre)}</span>
-        ${c.total ? `<span class="directorio__cuenta"><b>${c.total.toLocaleString('es-ES')}</b>artículos</span>` : ''}
-      </a></li>`;
-  }).join('');
+  // Categorías: icono 3D propio (hecho en Blender)
+  $('#lista-categorias').innerHTML = CATEGORIAS.map(c => `
+    <li class="categoria"><a href="categoria.html?c=${c.slug}">
+      <img src="assets/img/iconos/${c.slug}.webp" alt="" loading="lazy" width="420" height="420">
+      <span class="categoria__nombre">${escapar(c.nombre)}</span>
+      ${c.total ? `<span class="categoria__cuenta">${c.total.toLocaleString('es-ES', { useGrouping: 'always' })} artículos</span>` : ''}
+    </a></li>`).join('');
 
   // Favoritos: dos con stock de cada una de las cuatro secciones principales
   const elegidos = ['disfraces', 'pinatas', 'golosinas', 'fiesta'].flatMap(s => deCategoria(s).slice(4, 6));

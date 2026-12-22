@@ -3,7 +3,10 @@
    (con o sin cuenta; si no hay cuenta, teléfono y correo son obligatorios para
    poder contactar). Con sesión, los datos se rellenan solos y la dirección se
    guarda en la cuenta. Sin sesión, al final se ofrece crear la cuenta: el pedido
-   se une a ella al entrar (mismo correo). */
+   se une a ella al entrar (mismo correo).
+   CAPTCHA: si config.js tiene la clave «turnstile», en el paso 2 sale el
+   recuadro de Cloudflare Turnstile y sin él no se puede confirmar; el token
+   viaja con el pedido y lo comprueba la función de Supabase «crear-pedido». */
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
   const { carrito, porId, ENVIO, $, euros, escapar, enlaceWhatsApp, ICONOS } = window.MF;
@@ -94,6 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('#titulo-paso').textContent = titulos[n];
     document.title = `${titulos[n]} | Martín Flores, tienda de fiestas en Triana`;
     $('#titulo-paso').focus();
+    if (n === 2) pintarCaptcha();
     scrollTo({ top: 0, behavior: 'smooth' });
     pintar();
   }
@@ -135,8 +139,50 @@ document.addEventListener('DOMContentLoaded', () => {
     $('#e-acepto').textContent = acepto ? '' : 'Necesitamos que aceptes la política de privacidad.';
     $('#acepto').setAttribute('aria-invalid', !acepto);
     if (malos.length || !acepto) { (malos.length ? $('#' + malos[0]) : $('#acepto')).focus(); return; }
+    if (captcha.clave && !captcha.token) {
+      errorCaptcha(captcha.fallo ? 'No se ha podido cargar la comprobación. Recarga la página o haz el pedido por WhatsApp.' : 'Espera un momento a que termine la comprobación de seguridad (o márcala si te la pide).');
+      return;
+    }
     confirmar();
   });
+
+  /* --- CAPTCHA (Cloudflare Turnstile) ---
+     Se carga solo en el paso 2 y si hay clave. Casi siempre se resuelve solo
+     (sin hacer nada); a veces pide marcar una casilla. Cada token vale para
+     un pedido: tras usarlo se pide otro. */
+  const captcha = { clave: (window.MFCuenta && window.MFCuenta.CAPTCHA) || '', token: '', id: null, fallo: false };
+  const errorCaptcha = texto => { const e = $('#e-captcha'); e.hidden = !texto; e.textContent = texto || ''; };
+  let cargaCaptcha = null;
+  function cargarTurnstile() {
+    if (window.turnstile) return Promise.resolve();
+    if (!cargaCaptcha) cargaCaptcha = new Promise((ok, mal) => {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true;
+      s.onload = ok;
+      s.onerror = mal;
+      document.head.append(s);
+    });
+    return cargaCaptcha;
+  }
+  async function pintarCaptcha() {
+    if (!captcha.clave || captcha.id !== null) return;
+    $('#captcha-pedido').hidden = false;
+    captcha.id = 'cargando';
+    try { await cargarTurnstile(); } catch (e) { captcha.fallo = true; captcha.id = null; errorCaptcha('No se ha podido cargar la comprobación de seguridad. Revisa tu conexión o haz el pedido por WhatsApp.'); return; }
+    captcha.id = window.turnstile.render($('#captcha-pedido .captcha__widget'), {
+      sitekey: captcha.clave,
+      language: 'es',
+      action: 'pedido',
+      callback: t => { captcha.token = t; captcha.fallo = false; errorCaptcha(''); },
+      'expired-callback': () => { captcha.token = ''; },
+      'error-callback': () => { captcha.token = ''; captcha.fallo = true; return false; },
+    });
+  }
+  function nuevoCaptcha() {
+    captcha.token = '';
+    if (window.turnstile && typeof captcha.id === 'string' && captcha.id !== 'cargando') window.turnstile.reset(captcha.id);
+  }
 
   /* --- Con cuenta: rellenar los datos al llegar al paso 2 --- */
   const C = window.MFCuenta;
@@ -183,9 +229,14 @@ document.addEventListener('DOMContentLoaded', () => {
       notas: v('notas') || null,
       lineas: lineas.map(l => { const p = porId.get(l.id); return { id: l.id, nombre: p.nombre, talla: l.talla, cant: l.cant, precio: p.precio }; }),
       subtotal: sub, envio, total,
-    }) : { ok: false, sinConexion: true };
+    }, captcha.token) : { ok: false, sinConexion: true };
     boton.disabled = false;
     boton.textContent = 'Confirmar pedido';
+    if (captcha.clave) nuevoCaptcha(); // el token ya se ha gastado
+    if (r.captcha) {
+      errorCaptcha('La comprobación de seguridad ha caducado. Espera a que se vuelva a completar y pulsa otra vez «Confirmar pedido».');
+      return;
+    }
     if (!r.ok && !r.sinConexion) {
       $('#e-acepto').hidden = false;
       $('#e-acepto').textContent = 'No hemos podido enviar el pedido. Revisa tu conexión y vuelve a probar, o hazlo por WhatsApp.';

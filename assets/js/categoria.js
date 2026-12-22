@@ -57,6 +57,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Textos, título de la página y URL
     const nombre = estado.cat ? nombreCategoria(estado.cat) : 'Nuestra tienda';
+    // Icono 3D de la sección en la cabecera del listado
+    $('.cabecera-listado').style.setProperty('--icono', `url("${new URL(`assets/img/iconos/${estado.cat || 'fiesta'}.webp`, document.baseURI)}")`);
     $('#titulo-listado').textContent = estado.texto ? `Resultados para «${estado.texto}»` : nombre;
     $('#miga-actual').textContent = estado.cat ? nombre : 'Todo';
     $('#intro-listado').textContent = TEXTOS[estado.cat];

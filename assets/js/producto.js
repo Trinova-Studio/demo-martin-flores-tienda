@@ -34,12 +34,14 @@ document.addEventListener('DOMContentLoaded', () => {
     : `<span class="precio">${euros(p.precio)}</span>`;
   const stock = $('#stock');
   stock.className = 'ficha__stock ' + (p.stock ? 'si' : 'no');
-  stock.textContent = p.stock ? 'Disponible. Envío a toda España o recogida en tienda' : 'Agotado ahora mismo. Pregúntanos si nos va a llegar';
+  // Hay artículos (piñatas grandes, por ejemplo) que la tienda no envía
+  const soloTienda = /recogida en tienda/i.test(p.sub || '');
+  stock.textContent = p.stock ? (soloTienda ? 'Disponible. Solo recogida en la tienda' : 'Disponible. Envío a toda España o recogida en tienda') : 'Agotado ahora mismo. Pregúntanos si nos va a llegar';
   $('#descripcion').textContent = DESCRIPCIONES[p.cat] || '';
   $('#consultar').href = enlaceWhatsApp(`Hola, quería consultar por este artículo: ${p.nombre} (ref. ${p.id})`);
   $('#consultar').insertAdjacentHTML('afterbegin', ICONOS.whatsapp);
   $('#ventajas').innerHTML = [
-    [ICONOS.camion, 'Envío a toda España'],
+    ...(soloTienda ? [] : [[ICONOS.camion, 'Envío a toda España']]),
     [ICONOS.tienda, 'Recogida gratis en Calle Pureza, 74 (Triana)'],
     [ICONOS.corazon, 'Atención personalizada por WhatsApp: 644 352 942'],
   ].map(([i, t]) => `<li>${i}<span>${t}</span></li>`).join('');

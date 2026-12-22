@@ -18,6 +18,11 @@
     fijoTel: '+34954271687',
     email: 'info.martinflores@gmail.com',
     direccion: 'Calle Pureza, 74, 41010 Sevilla (Triana)',
+    redes: {
+      instagram: 'https://www.instagram.com/martin_flores_sl/',
+      facebook: 'https://www.facebook.com/mfloressl',
+      x: 'https://twitter.com/Martin_Flores_',
+    },
     mapa: 'https://www.google.com/maps/search/?api=1&query=Calle+Pureza+74+Sevilla',
     // 0 = domingo … 6 = sábado. Tramos en minutos desde medianoche.
     horario: {
@@ -57,6 +62,10 @@
     tienda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10M3 4h18l-1 6H4L3 4ZM9 20v-6h6v6"/></svg>',
     corazon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9Z"/></svg>',
     escudo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>',
+    // Redes: iconos propios, del mismo trazo que el resto
+    instagram: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="var(--c1)"/><rect x="13" y="14" width="22" height="20" rx="6" fill="none" stroke="var(--c2)" stroke-width="3"/><circle cx="24" cy="24" r="5" fill="none" stroke="var(--c2)" stroke-width="3"/><circle cx="31" cy="18" r="1.8" fill="var(--c2)"/></svg>',
+    facebook: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="var(--c1)"/><path fill="none" stroke="var(--c2)" stroke-width="4" stroke-linecap="round" d="M29 14.5c-5-1-7 1-7 5.5v15M17.5 24.5h10"/></svg>',
+    x: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="10" fill="var(--c1)"/><path fill="none" stroke="var(--c2)" stroke-width="4" stroke-linecap="round" d="M17 17l14 15M31 17 17 32"/></svg>',
     ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
   };
 
@@ -92,12 +101,8 @@
 
   /* ---------- Cabecera y pie ---------- */
   const PAGINAS = [
-    ['index.html', 'Inicio'],
-    ['categoria.html', 'Tienda'],
-    ['categoria.html?c=disfraces', 'Disfraces'],
-    ['categoria.html?c=golosinas', 'Golosinas'],
-    ['categoria.html?c=pinatas', 'Piñatas'],
-    ['categoria.html?c=fiesta', 'Artículos de fiesta'],
+    ['index.html#nosotros', 'Nosotros'],
+    ['index.html#visitanos', 'Visítanos'],
     ['contacto.html', 'Contacto'],
   ];
 
@@ -107,11 +112,7 @@
     const actual = location.pathname.split('/').pop() || 'index.html';
     const cat = new URLSearchParams(location.search).get('c') || '';
     const q = new URLSearchParams(location.search).get('q') || '';
-    const esActual = href => {
-      const [pag, qs] = href.split('?');
-      if (pag !== actual) return false;
-      return pag !== 'categoria.html' || (qs ? qs === 'c=' + cat : !cat);
-    };
+    const esActual = href => href === actual;
     cab.innerHTML = `
       <div class="contenedor cabecera__fila">
         <a class="logo" href="index.html" aria-label="Martín Flores, ir al inicio">
@@ -120,7 +121,15 @@
         </a>
         <nav class="menu" id="menu" aria-label="Principal">
           <button class="icono-btn menu__cerrar" type="button" aria-label="Cerrar menú">${ICONOS.cerrar}</button>
-          <ul>${PAGINAS.map(([h, t]) => `<li><a href="${h}"${esActual(h) ? ' aria-current="page"' : ''}>${t}</a></li>`).join('')}</ul>
+          <ul class="menu__lista">
+            <li class="menu__grupo">
+              <button class="menu__abre" type="button" aria-expanded="false" aria-controls="menu-categorias">Categorías</button>
+              <ul class="menu__categorias" id="menu-categorias">
+                ${CATEGORIAS.map(c => `<li><a href="categoria.html?c=${c.slug}"${actual === 'categoria.html' && cat === c.slug ? ' aria-current="page"' : ''}><img src="assets/img/iconos/${c.slug}.webp" alt="" width="56" height="56" loading="lazy">${c.nombre}</a></li>`).join('')}
+                <li class="menu__todo"><a href="categoria.html"${actual === 'categoria.html' && !cat ? ' aria-current="page"' : ''}>Ver toda la tienda</a></li>
+              </ul>
+            </li>
+            ${PAGINAS.map(([h, t]) => `<li><a href="${h}"${esActual(h) ? ' aria-current="page"' : ''}>${t}</a></li>`).join('')}</ul>
           <div class="menu__extra">
             <a class="boton boton--whatsapp" href="${enlaceWhatsApp('Hola, tengo una consulta')}" target="_blank" rel="noopener">${ICONOS.whatsapp} WhatsApp ${TIENDA.telefono}</a>
             <p>Teléfono de la tienda: <a href="tel:${TIENDA.fijoTel}">${TIENDA.fijo}</a></p>
@@ -129,11 +138,11 @@
         </nav>
         <form class="buscador" role="search" action="categoria.html">
           <label class="visualmente-oculto" for="buscar">Buscar en la tienda</label>
-          <input id="buscar" name="q" type="search" placeholder="Busca disfraces, piñatas, chuches…" value="${escapar(q)}" autocomplete="off">
+          <input id="buscar" name="q" type="search" placeholder="Buscar en la tienda" value="${escapar(q)}" autocomplete="off">
           <button type="submit" aria-label="Buscar">${ICONOS.lupa}</button>
         </form>
         <a class="icono-btn" href="carrito.html" aria-label="Carrito">${ICONOS.bolsa}<span class="contador" hidden></span></a>
-        <button class="icono-btn boton-menu" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu">${ICONOS.menu}</button>
+        <button class="icono-btn boton-menu" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu"><span class="rayas" aria-hidden="true"><i></i><i></i><i></i></span></button>
       </div>`;
 
     // Aviso de demo, encima de la cabecera
@@ -168,6 +177,19 @@
       else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
     });
 
+    // Desplegable de categorías (escritorio): clic, teclado o pasar el ratón
+    const grupo = $('.menu__grupo', cab), abre = $('.menu__abre', cab);
+    const desplegar = si => { grupo.classList.toggle('abierto', si); abre.setAttribute('aria-expanded', si); };
+    let salida;
+    abre.addEventListener('click', e => desplegar(e.detail && matchMedia('(hover: hover)').matches && fijo() ? true : !grupo.classList.contains('abierto')));
+    grupo.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && fijo()) { clearTimeout(salida); desplegar(true); } });
+    grupo.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && fijo()) salida = setTimeout(() => desplegar(false), 180); });
+    grupo.addEventListener('focusout', e => { if (fijo() && !grupo.contains(e.relatedTarget)) desplegar(false); });
+    grupo.addEventListener('keydown', e => { if (e.key === 'Escape' && fijo()) { desplegar(false); abre.focus(); } });
+    document.addEventListener('click', e => { if (fijo() && !grupo.contains(e.target)) desplegar(false); });
+    // Enlaces a secciones de la misma página: cierran el menú móvil
+    $$('a[href*="#"]', menu).forEach(a => a.addEventListener('click', () => { if (menu.classList.contains('abierto')) alternar(false); }));
+
     actualizarContador(false);
     document.addEventListener('carrito:cambio', () => actualizarContador(true));
   }
@@ -188,16 +210,23 @@
     // Pie: marca, WhatsApp y solo los enlaces que de verdad se usan
     pie.innerHTML = `
       <div class="contenedor">
+        <div class="pie__cta">
+          <h2>¿Listo para tu próxima fiesta?</h2>
+          <a class="boton boton--blanco boton--grande" href="${enlaceWhatsApp('Hola, estoy preparando una fiesta')}" target="_blank" rel="noopener">${ICONOS.whatsapp} Escríbenos</a>
+        </div>
         <div class="pie__grid">
           <div class="pie__marca">
             <img class="pie__logo" src="assets/img/logo-martin-flores.png" alt="Martín Flores" width="212" height="78" loading="lazy">
-            <p>Calle Pureza, 74, Triana. Si no encuentras algo en la web, pregunta: en la tienda hay mucho más.</p>
-            <a class="boton boton--whatsapp" href="${enlaceWhatsApp('Hola, estoy preparando una fiesta')}" target="_blank" rel="noopener">${ICONOS.whatsapp} WhatsApp ${TIENDA.telefono}</a>
+            <p>Si no encuentras algo en la web, pregunta: en la tienda hay mucho más.</p>
+            <ul class="redes">
+              ${[['instagram', 'Instagram'], ['facebook', 'Facebook'], ['x', 'X']].map(([r, n]) => `<li><a href="${TIENDA.redes[r]}" target="_blank" rel="noopener" aria-label="Martín Flores en ${n}">${ICONOS[r]}</a></li>`).join('')}
+            </ul>
           </div>
-          <div><h2>Secciones</h2><ul>${CATEGORIAS.map(c => `<li><a href="categoria.html?c=${c.slug}">${c.nombre}</a></li>`).join('')}</ul></div>
-          <div><h2>La tienda</h2><ul><li>${TIENDA.direccion}</li><li>Teléfono: <a href="tel:${TIENDA.fijoTel}">${TIENDA.fijo}</a></li><li>Lunes a viernes: 10:00–13:45 y 17:00–19:45</li><li>Sábado: 10:00–13:45</li><li><a href="mailto:${TIENDA.email}">${TIENDA.email}</a></li><li><a href="contacto.html">Contacto y cómo llegar</a></li></ul></div>
+          <div><h2>Categorías</h2><ul>${CATEGORIAS.map(c => `<li><a href="categoria.html?c=${c.slug}">${c.nombre}</a></li>`).join('')}</ul></div>
+          <div><h2>Enlaces</h2><ul><li><a href="index.html#nosotros">Nosotros</a></li><li><a href="index.html#visitanos">Visítanos</a></li><li><a href="contacto.html">Contacto</a></li><li><a href="cuenta.html">Mi cuenta</a></li><li><a href="carrito.html">Carrito</a></li></ul></div>
+          <div><h2>La tienda</h2><ul><li>${TIENDA.direccion}</li><li>Teléfono: <a href="tel:${TIENDA.fijoTel}">${TIENDA.fijo}</a></li><li>WhatsApp: <a href="${enlaceWhatsApp('Hola, tengo una consulta')}" target="_blank" rel="noopener">${TIENDA.telefono}</a></li><li><a href="mailto:${TIENDA.email}">${TIENDA.email}</a></li><li>Lunes a viernes: 10:00–13:45 y 17:00–19:45</li><li>Sábado: 10:00–13:45</li></ul></div>
         </div>
-        <div class="pie__legal"><span>© ${new Date().getFullYear()} Martín Flores S.L.</span><span><a href="privacidad.html">Privacidad y cookies</a> · Aviso legal (pendiente). Demo de rediseño hecha por Trinova Studio.</span></div>
+        <div class="pie__legal"><span>© ${new Date().getFullYear()} Martín Flores S.L.</span><span><a href="privacidad.html">Privacidad y cookies</a>. Aviso legal (pendiente). Demo de rediseño hecha por Trinova Studio.</span></div>
       </div>`;
     // Botón flotante de WhatsApp (siempre a mano en móvil)
     if (!$('.whatsapp-flotante')) {
@@ -245,7 +274,7 @@
           <div class="tarjeta__pie">
             <span class="precio${oferta ? ' precio--oferta' : ''}">${euros(p.precio)}${oferta ? `<del><span class="visualmente-oculto">Antes </span>${euros(p.antes)}</del>` : ''}</span>
             <button class="tarjeta__anadir" type="button" data-anadir="${p.id}" ${p.stock ? '' : 'disabled'}
-              aria-label="${necesitaTalla ? 'Elegir talla de' : 'Añadir al carrito'}: ${escapar(p.nombre)}">${ICONOS.mas}</button>
+              aria-label="${necesitaTalla ? 'Elegir talla' : 'Añadir al carrito'}: ${escapar(p.nombre)}"><span class="tarjeta__texto">${!p.stock ? 'Agotado' : necesitaTalla ? 'Elegir talla' : 'Añadir al carrito'}</span>${ICONOS.ok}</button>
           </div>
         </div>
       </article></li>`;
@@ -259,9 +288,16 @@
     else if (mas) {
       const p = porId.get(+mas.dataset.anadir);
       if (tallasDe(p)) vistaRapida(p, mas);   // los disfraces piden talla antes de añadir
-      else anadirAlCarrito(p);
+      else { anadirAlCarrito(p); celebrar(mas); }
     }
   });
+
+  // El botón se encoge hasta ser un círculo, enseña el check y vuelve
+  function celebrar(boton) {
+    clearTimeout(boton._vuelta);
+    boton.classList.add('hecho');
+    boton._vuelta = setTimeout(() => boton.classList.remove('hecho'), 1500);
+  }
 
   /* ---------- Vista rápida (modal accesible con <dialog>) ---------- */
   function vistaRapida(p, origen) {
@@ -337,9 +373,11 @@
     pintarCabecera();
     pintarPie();
     pintarEstadoTienda();
+    // La cabecera y el pie se pintan aquí: si la dirección lleva #seccion, se vuelve a colocar
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   });
 
   // API para los scripts de cada página
   window.MF = { TIENDA, ENVIO, PRODUCTOS, CATEGORIAS, porId, carrito, $, $$, euros, escapar, sinAcentos, nombreCategoria,
-    fotoGrande, enlaceWhatsApp, tallasDe, ICONOS, tarjeta, aviso, anadirAlCarrito, vistaRapida };
+    fotoGrande, enlaceWhatsApp, tallasDe, ICONOS, tarjeta, aviso, anadirAlCarrito, vistaRapida, estadoTienda };
 })();
