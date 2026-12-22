@@ -6,12 +6,12 @@
   <title>Contacto y horario, Calle Pureza 74, Triana | Martín Flores</title>
   <meta name="description" content="Escríbenos o ven a vernos a Calle Pureza, 74 (Triana, Sevilla). Teléfono 954 27 16 87 y WhatsApp 644 352 942. Horario: L–V 10:00–13:45 y 17:00–19:45, sábado 10:00–13:45.">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#C8102E">
+  <meta name="theme-color" content="#FFFFFF">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Bricolage Grotesque (titulares) y Figtree (texto), Google Fonts, licencia OFL. Al publicar, se pueden alojar en assets/ -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&amp;family=Figtree:wght@400..800&amp;display=swap">
+  <!-- Sansita (titulares) y Figtree (texto), Google Fonts, licencia OFL. Al publicar, se pueden alojar en assets/ -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&amp;family=Sansita:wght@700;800&amp;display=swap">
   <link rel="stylesheet" href="assets/css/estilos.css">
   <script type="application/ld+json">
   {
@@ -94,7 +94,7 @@
         <p class="estado-tienda" data-estado-tienda>Horario de la tienda</p>
         <table class="horario">
           <caption class="visualmente-oculto">Horario de la tienda</caption>
-          <tr data-dias="1,2,3,4,5"><th scope="row">Lunes a viernes</th><td>10:00–13:45 y 17:00–19:45</td></tr>
+          <tr data-dias="1,2,3,4,5"><th scope="row">Lunes a viernes</th><td><span class="hora">10:00–13:45</span> y <span class="hora">17:00–19:45</span></td></tr>
           <tr data-dias="6"><th scope="row">Sábado</th><td>10:00–13:45</td></tr>
           <tr data-dias="0"><th scope="row">Domingo</th><td>Cerrado</td></tr>
         </table>
@@ -106,10 +106,7 @@
             <li><b>Correo</b><a href="mailto:info.martinflores@gmail.com">info.martinflores@gmail.com</a></li>
           </ul>
         </address>
-        <div class="mapa" style="min-height:260px;margin-bottom:1rem">
-          <iframe title="Mapa: Martín Flores, Calle Pureza 74, Sevilla" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-            src="https://maps.google.com/maps?q=Calle%20Pureza%2074%2C%2041010%20Sevilla&amp;z=16&amp;output=embed" style="min-height:260px"></iframe>
-        </div>
+        <div class="mapa mapa--peq" data-mapa></div>
         <a class="boton boton--principal boton--bloque" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Pureza+74+Sevilla" target="_blank" rel="noopener">Cómo llegar</a>
         <p class="texto-suave" style="font-size:.88rem;margin-top:1rem">Recogida en tienda gratis: haz tu pedido online y pásate cuando te avisemos.</p>
       </aside>
@@ -123,6 +120,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/cuentas.js"></script>
+  <script src="assets/js/mapa.js"></script>
   <script src="assets/js/contacto.js"></script>
 </body>
 </html>

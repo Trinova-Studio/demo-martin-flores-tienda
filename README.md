@@ -13,13 +13,13 @@ Es una demo navegable (no un mockup): se puede buscar, filtrar, añadir al carri
   python -m http.server 5174
   ```
   y abrir http://localhost:5174. En Claude Code existe la configuración `demo-martin-flores-tienda` en `.claude/launch.json`.
-- Necesita internet para las **fotos** (se cargan de la web actual de la tienda) y el **mapa** de Google. Sin conexión aparece una imagen de reserva.
+- Necesita internet para las **fotos** (se cargan de la web actual de la tienda) y las fuentes. Sin conexión aparece una imagen de reserva.
 
 ## Páginas
 
 | Archivo | Qué tiene |
 |---|---|
-| `index.html` | Hero «Tu tienda de fiestas en Triana», badges de confianza, categorías destacadas (Disfraces, Golosinas, Piñatas, Artículos de fiesta), favoritos de temporada, banner de Reyes y cabalgatas, testimonios, «Visítanos en Triana» con mapa, horario y estado «abierto ahora». |
+| `index.html` | Bienvenida con piñata 3D, portada con buscador, seis secciones, selección de productos, Reyes y cabalgatas, nosotros y reseñas de Google, «Visítanos en Triana» con mapa ilustrado, horario y contacto. |
 | `categoria.html` | Listado con secciones (chips), buscador, precio máximo, solo disponibles, solo ofertas, orden y «ver más». La URL guarda la sección y la búsqueda (`?c=disfraces&q=rey`). |
 | `producto.html?id=…` | Foto grande, precio, stock, tallas (disfraces), cantidad, añadir al carrito, «Consultar por WhatsApp» con el nombre del artículo, ventajas, descripción, valoraciones y relacionados. |
 | `carrito.html` | Checkout en 3 pasos: carrito → datos → confirmación. Recogida en tienda o envío, barra de envío gratis, validación de formularios y pedido alternativo por WhatsApp. |
@@ -37,7 +37,7 @@ Es una demo navegable (no un mockup): se puede buscar, filtrar, añadir al carri
 - **Mobile-first**, probado a 360, 768 y 1440 px. Menú hamburguesa con foco atrapado y cierre con Esc; filtros en panel inferior en móvil.
 - **Accesibilidad**: enlace «Saltar al contenido», etiquetas y mensajes de error asociados (`aria-describedby`, `aria-invalid`), contraste AA, navegación completa con teclado, estados anunciados (`aria-live`).
 - **SEO**: título y descripción únicos por página (en ficha y categoría se generan según el producto), HTML semántico, datos estructurados `Store` (LocalBusiness) en inicio y contacto y `Product` en cada ficha.
-- **Rendimiento**: sin librerías; Bricolage Grotesque y Figtree desde Google Fonts; imágenes con `loading="lazy"` y tamaños fijos.
+- **Rendimiento**: Three.js solo en la bienvenida, resto sin librerías; Sansita y Figtree desde Google Fonts; imágenes con `loading="lazy"` y tamaños fijos.
 
 ## Datos
 
@@ -47,7 +47,7 @@ Es una demo navegable (no un mockup): se puede buscar, filtrar, añadir al carri
   ```
   (el catálogo lo descarga `martin-flores-github/scripts/catalogo.py` de la Store API de WooCommerce).
 - **Tallas**: simuladas (infantiles o de adulto según la subcategoría). En la web real saldrían de las variaciones de WooCommerce.
-- **Testimonios**: marcados como «Reseña de ejemplo». Hay que sustituirlos por reseñas reales (p. ej. de Google) antes de publicar.
+- **Reseñas**: fragmentos literales de Google Maps, con enlace al perfil de su autor. Consultadas el 2026-12-21.
 - **Valoraciones de producto**: empiezan vacías y se guardan solo en el navegador de quien las escribe.
 - **Envío**: 5,95 € y gratis desde 50 € son **valores de ejemplo** (`ENVIO` en `assets/js/app.js`); los fija la tienda.
 - Datos de la tienda (teléfono, horario, dirección): objeto `TIENDA` en `assets/js/app.js`.
@@ -66,35 +66,40 @@ assets/js/cuenta.js · panel.js   páginas Mi cuenta y Panel de la tienda
 assets/js/inicio.js · categoria.js · producto.js · carrito.js · contacto.js · pinata.js · pinata3d.js
 supabase/esquema.sql        tablas y reglas de seguridad (pegar en el SQL Editor)
 supabase/LEEME.md           pasos para conectar Supabase y Google
-assets/img/                favicon e imagen de reserva (azulejo.svg y banderines.svg, sin uso)
-scripts/generar_productos.py
+assets/js/confeti3d.js · mapa.js   confeti de la piñata y mapa de Triana
+assets/modelos/            pinata.glb (medallon.webp solo se usa al generar imágenes)
+assets/img/                portada, iconos 3D, favicon e imagen de reserva (azulejo.svg y banderines.svg, sin uso)
+scripts/generar_productos.py · pinata_blender.py · iconos_blender.py · portada_blender.py
 ```
 
-## Identidad visual (3.er rediseño, 2026-12-21)
+## Identidad visual (5.º rediseño, 2026-12-22)
 
-Rediseño **solo visual**: mismo HTML (salvo el enlace a las fuentes), mismo JavaScript, mismos textos, productos y rutas. Todo está en `assets/css/estilos.css`.
+Sobria y con un solo gesto: la fiesta la ponen los objetos 3D y las fotos, no los adornos. Todo está en `assets/css/estilos.css`.
 
-- **Mostrador de fiesta**: base blanca y limpia, tinta ciruela en lugar de negro y el rojo del rótulo para las acciones.
-- **Color de golosina con criterio**: seis tonos pastel (fresa, limón, lila, cielo, melocotón y menta) solo en fondos: tarjetas de sección, vitrina del escaparate, cabeceras de listado y etiquetas de reseña.
-- **Borde festoneado** (como el medallón de la piñata o un toldo) en la franja de ventajas, la banda de Reyes y el pie.
-- **Fotos enmarcadas** sobre fondo suave con esquinas redondeadas, para que el catálogo se vea uniforme.
-- **Tarjetas de producto** que se elevan al pasar el ratón, precio protagonista, botón redondo para añadir y vista rápida flotante.
-- **Secciones** en tarjetas de color con foto, nombre y nº real de artículos.
-- **Reseñas reales** en tarjetas blancas con estrellas, la nota 4,9 grande y el resumen en un bloque suave.
+- **Bodegón 3D propio** en la portada (`assets/img/portada.webp`) y un icono 3D por sección, con los mismos objetos y la misma luz. El burro de la bienvenida es el personaje de la casa.
+- **Retícula única**, fondo blanco o niebla, un solo radio (`--radio`), sin franjas ni tarjetas de colores, sin adornos geométricos.
+- **Tipografía**: Sansita (titulares y precios) y Figtree (texto), de Google Fonts, licencia OFL.
 
 | Color | Uso |
 |---|---|
-| Blanco `#FFFFFF` / Niebla `#F6F4F8` | Fondos y marcos de foto |
-| Tinta `#1B1530` | Texto, botón secundario, franja y pie |
-| Rojo `#C8102E` | Rojo del rótulo: botón principal, precios en oferta, Reyes |
-| Pasteles `#FCE1E8` `#FFF2BF` `#E8E1F8` `#DDEBF9` `#FFE4D1` `#D6F1E6` | Solo fondos |
-| Verde `#1C7A45` | WhatsApp y confirmaciones |
+| Blanco `#FFFFFF` / Niebla `#F6F6F7` | Fondos |
+| Tinta `#1C1E26` | Texto, pie, WhatsApp y botones secundarios |
+| Rojo `#C8102E` | Único color de marca (el del rótulo): botón principal, ofertas, contador, calle Pureza en el mapa |
+| Verde, ámbar | Solo confirmaciones y estrellas de valoración |
 
-**Tipografía**: Bricolage Grotesque (titulares y precios) y Figtree (texto), de Google Fonts, licencia OFL.
+**Microinteracciones**: «Añadir al carrito» se encoge hasta un círculo con el check y vuelve; el contador salta; el menú móvil se abre en círculo desde el botón; la calle Pureza se dibuja al llegar al mapa. Con «reducir movimiento», no se anima nada.
 
-**Animación con el scroll** (solo CSS, `animation-timeline`): las columnas de la vitrina se mueven a distinta velocidad y la tira de Reyes avanza en horizontal. En Safari y Firefox todo se ve quieto y completo. Con «reducir movimiento» activado, no se anima nada.
+**Mapa** (`assets/js/mapa.js`): SVG propio con el trazado de las calles de OpenStreetMap (hay que mantener la atribución). El pin abre la dirección y el horario.
 
-**Bienvenida con piñata en 3D** (solo en la portada, `assets/js/pinata.js` + `assets/js/pinata3d.js` con Three.js 0.170 desde jsDelivr): piñata 3D con sombreado por escalones y contorno de tinta (mismo diseño que la 2D: bandas de papel rizado, medallón festoneado con el logo, lazo y flecos), que cuelga girando despacio. **3 golpes**: péndulo, giro, aplastamiento, trocitos y grieta en 3D; al romperse se parte en trozos curvos, caen chuches, confeti y el medallón. Si no hay WebGL o no carga Three.js, sale la versión 2D (SVG) descrita a continuación, también con 3 golpes. Versión 2D: Fondo gris claro con banderines y confeti suave. Se rompe con 6 golpes: cada uno la balancea como un péndulo, muestra un «¡PAM!» con trocitos de papel y hace crecer una grieta que nace donde se golpea (radios que se ramifican y anillos, por debajo del logo). Al final explota en confeti (canvas). Sale una vez por sesión (`sessionStorage`), con botón «Saltar» y Escape; `role="dialog"`, `aria-modal`, el resto de la página `inert` y el foco vuelve a `<main>` al cerrar.
+## Bienvenida con piñata 3D (solo en la portada, una vez por sesión)
+
+- `scripts/pinata_blender.py` modela el burro en Blender: 22 trozos, huesos (cabeza, orejas, cola y uno por trozo; el lazo y el medallón del modelo se ocultan en la bienvenida) y los puntos de cada grieta. Sale `assets/modelos/pinata.glb`, comprimido con cuantización.
+- `assets/js/pinata.js`: capa, diálogo accesible (foco atrapado, Escape, «Saltar»), **3 golpes** (`GOLPES`), sonido opcional y cierre.
+- `assets/js/pinata3d.js` (Three.js 0.170 desde jsDelivr): carga el GLB, muelles amortiguados con paso fijo, cuerda, grietas y rotura. **Las grietas nacen donde se hace clic**: el sombreador las dibuja sobre la pose de reposo, y los trozos cercanos se separan.
+- `assets/js/confeti3d.js`: papelillos en un solo `InstancedMesh`; saltan del punto golpeado y de las grietas abiertas, hacia fuera.
+- Sin WebGL, sin internet o abriendo `index.html` con doble clic, sale una imagen de la misma piñata con grietas dibujadas y la misma mecánica. **Para verla en 3D hace falta servidor local o la web publicada.**
+
+Regenerar los modelos e imágenes: las órdenes están al principio de `scripts/pinata_blender.py`, `iconos_blender.py` y `portada_blender.py`.
 
 **Reseñas en carrusel infinito** (`inicio.js` + CSS): la lista real con 5 estrellas amarillas por reseña; el JS añade copias ocultas (`aria-hidden` + `inert`) y la pista se mueve `translateX(-50%)` en bucle. Se para al pasar el ratón, con el foco dentro y con el botón «Pausar». Con «reducir movimiento», sin bucle: scroll lateral con las 3 reseñas.
 

@@ -7,7 +7,7 @@
   <meta name="description" content="Disfraces, golosinas, piñatas y artículos de fiesta en nuestra tienda de Triana (Sevilla). Más de 60 años haciendo fiestas. Envío a toda España y recogida en tienda.">
   <!-- Demo: quitar noindex al publicar como web oficial -->
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#C8102E">
+  <meta name="theme-color" content="#FFFFFF">
   <meta property="og:title" content="Martín Flores: tu tienda de fiestas en Triana">
   <meta property="og:description" content="Disfraces, golosinas, piñatas y todo para tu fiesta. Más de 60 años en Triana.">
   <meta property="og:type" content="website">
@@ -15,9 +15,16 @@
   <link rel="preconnect" href="https://www.martinfloressl.es">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Bricolage Grotesque (titulares) y Figtree (texto), Google Fonts, licencia OFL. Al publicar, se pueden alojar en assets/ -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&amp;family=Figtree:wght@400..800&amp;display=swap">
+  <!-- Sansita (titulares) y Figtree (texto), Google Fonts, licencia OFL. Al publicar, se pueden alojar en assets/ -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&amp;family=Sansita:wght@700;800&amp;display=swap">
   <link rel="stylesheet" href="assets/css/estilos.css">
+  <!-- Three.js (única librería del 3D). Solo se descarga si sale la piñata -->
+  <script type="importmap">
+  { "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+  </script>
   <!-- Datos estructurados: negocio local (Schema.org) -->
   <script type="application/ld+json">
   {
@@ -43,59 +50,30 @@
 <body class="pagina-inicio">
   <!-- BIENVENIDA CON PIÑATA
        Capa a pantalla completa que tapa la portada hasta que se rompe la piñata
-       (3 golpes; piñata en 3D con WebGL —assets/js/pinata3d.js— y, si no hay WebGL, el dibujo SVG de abajo; cada golpe la balancea y le abre grietas) o se pulsa «Saltar». Sale una vez por sesión (sessionStorage).
+       (3 golpes) o se pulsa «Saltar». Sale una vez por sesión (sessionStorage).
+       3D: assets/js/pinata3d.js + assets/modelos/pinata.glb (hecho en Blender).
+       Si no hay WebGL se queda la imagen .pinata__foto con las grietas SVG.
        Empieza oculta: el script de justo debajo la enseña antes de pintar la
-       página, así no hay parpadeo. Sin JavaScript, la web se ve normal.
-       La lógica está en assets/js/pinata.js. -->
+       página, así no hay parpadeo. Sin JavaScript, la web se ve normal. -->
   <div class="bienvenida" id="bienvenida" role="dialog" aria-modal="true" aria-labelledby="bienvenida-titulo" aria-describedby="bienvenida-texto" hidden>
-    <button class="bienvenida__saltar" type="button" aria-label="Saltar y entrar en la tienda">Saltar <span aria-hidden="true">×</span></button>
     <div class="bienvenida__contenido">
-      <div class="pinata">
+      <div class="bienvenida__escena">
         <button class="pinata__boton" type="button" aria-label="Golpear la piñata. Quedan 3 golpes">
-          <!-- Piñata redonda de papel rizado por capas, con luz y sombra para dar volumen,
-               el logo original de Martín Flores en un medallón y flecos largos colgando.
-               Las grietas aparecen golpe a golpe. -->
-          <svg class="pinata__dibujo" viewBox="0 0 280 340" aria-hidden="true" focusable="false">
-            <defs>
-              <clipPath id="pinata-bola"><circle cx="140" cy="138" r="98"/></clipPath>
-              <radialGradient id="pinata-luz" cx="35%" cy="28%" r="75%">
-                <stop offset="0" stop-color="#fff" stop-opacity=".45"/>
-                <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
-                <stop offset=".8" stop-color="#000" stop-opacity="0"/>
-                <stop offset="1" stop-color="#000" stop-opacity=".32"/>
-              </radialGradient>
-            </defs>
-            <g stroke="#151515" stroke-width="3" stroke-linejoin="round">
-              <!-- cuerda y lazo -->
-              <line x1="140" y1="-1200" x2="140" y2="42"/>
-              <path d="M140 34 c-26 -18 -34 4 -22 12 c8 5 18 -4 22 -12 Z M140 34 c26 -18 34 4 22 12 c-8 5 -18 -4 -22 -12 Z" fill="#FFD43B"/>
-              <path d="M136 36 l-12 22 M144 36 l12 22" stroke="#FFD43B" stroke-width="7" stroke-linecap="round"/>
-              <path d="M136 36 l-12 22 M144 36 l12 22" fill="none" stroke-width="1.5"/>
-              <circle cx="140" cy="34" r="6" fill="#C8102E"/>
-              <!-- flecos de papel colgando -->
-              <g stroke-width="1.6"><rect x="88.0" y="222" width="8" height="50" rx="2" fill="#C8102E" transform="rotate(-8.8 92.0 222)"/><rect x="100.0" y="222" width="8" height="69" rx="2" fill="#FFD43B" transform="rotate(-6.6 104.0 222)"/><rect x="112.0" y="222" width="8" height="56" rx="2" fill="#FFFFFF" transform="rotate(-4.4 116.0 222)"/><rect x="124.0" y="222" width="8" height="75" rx="2" fill="#8E0A20" transform="rotate(-2.2 128.0 222)"/><rect x="136.0" y="222" width="8" height="62" rx="2" fill="#FFD43B" transform="rotate(0.0 140.0 222)"/><rect x="148.0" y="222" width="8" height="75" rx="2" fill="#FFFFFF" transform="rotate(2.2 152.0 222)"/><rect x="160.0" y="222" width="8" height="56" rx="2" fill="#C8102E" transform="rotate(4.4 164.0 222)"/><rect x="172.0" y="222" width="8" height="69" rx="2" fill="#FFD43B" transform="rotate(6.6 176.0 222)"/><rect x="184.0" y="222" width="8" height="50" rx="2" fill="#FFFFFF" transform="rotate(8.8 188.0 222)"/></g>
-              <!-- bola de papel rizado: bandas con borde en dientes, luz y sombra -->
-              <g clip-path="url(#pinata-bola)" stroke="none">
-                <rect x="37" y="39.0" width="206" height="23.8" fill="#FFD43B" stroke="none"/><rect x="37" y="60.8" width="206" height="23.8" fill="#FFFFFF" stroke="none"/><rect x="37" y="82.6" width="206" height="23.8" fill="#8E0A20" stroke="none"/><rect x="37" y="104.3" width="206" height="23.8" fill="#FFD43B" stroke="none"/><rect x="37" y="126.1" width="206" height="23.8" fill="#FFFFFF" stroke="none"/><rect x="37" y="147.9" width="206" height="23.8" fill="#8E0A20" stroke="none"/><rect x="37" y="169.7" width="206" height="23.8" fill="#FFD43B" stroke="none"/><rect x="37" y="191.4" width="206" height="23.8" fill="#FFFFFF" stroke="none"/><rect x="37" y="213.2" width="206" height="23.8" fill="#8E0A20" stroke="none"/><path d="M25.0 61.8 l5.5 9 l5.5 -9 M36.0 61.8 l5.5 9 l5.5 -9 M47.0 61.8 l5.5 9 l5.5 -9 M58.0 61.8 l5.5 9 l5.5 -9 M69.0 61.8 l5.5 9 l5.5 -9 M80.0 61.8 l5.5 9 l5.5 -9 M91.0 61.8 l5.5 9 l5.5 -9 M102.0 61.8 l5.5 9 l5.5 -9 M113.0 61.8 l5.5 9 l5.5 -9 M124.0 61.8 l5.5 9 l5.5 -9 M135.0 61.8 l5.5 9 l5.5 -9 M146.0 61.8 l5.5 9 l5.5 -9 M157.0 61.8 l5.5 9 l5.5 -9 M168.0 61.8 l5.5 9 l5.5 -9 M179.0 61.8 l5.5 9 l5.5 -9 M190.0 61.8 l5.5 9 l5.5 -9 M201.0 61.8 l5.5 9 l5.5 -9 M212.0 61.8 l5.5 9 l5.5 -9 M223.0 61.8 l5.5 9 l5.5 -9 M234.0 61.8 l5.5 9 l5.5 -9Z" fill="#FFD43B" stroke="#151515" stroke-width="1.4" stroke-linejoin="round"/><path d="M30.5 83.6 l5.5 9 l5.5 -9 M41.5 83.6 l5.5 9 l5.5 -9 M52.5 83.6 l5.5 9 l5.5 -9 M63.5 83.6 l5.5 9 l5.5 -9 M74.5 83.6 l5.5 9 l5.5 -9 M85.5 83.6 l5.5 9 l5.5 -9 M96.5 83.6 l5.5 9 l5.5 -9 M107.5 83.6 l5.5 9 l5.5 -9 M118.5 83.6 l5.5 9 l5.5 -9 M129.5 83.6 l5.5 9 l5.5 -9 M140.5 83.6 l5.5 9 l5.5 -9 M151.5 83.6 l5.5 9 l5.5 -9 M162.5 83.6 l5.5 9 l5.5 -9 M173.5 83.6 l5.5 9 l5.5 -9 M184.5 83.6 l5.5 9 l5.5 -9 M195.5 83.6 l5.5 9 l5.5 -9 M206.5 83.6 l5.5 9 l5.5 -9 M217.5 83.6 l5.5 9 l5.5 -9 M228.5 83.6 l5.5 9 l5.5 -9 M239.5 83.6 l5.5 9 l5.5 -9Z" fill="#FFFFFF" stroke="#151515" stroke-width="1.4" stroke-linejoin="round"/><path d="M25.0 105.3 l5.5 9 l5.5 -9 M36.0 105.3 l5.5 9 l5.5 -9 M47.0 105.3 l5.5 9 l5.5 -9 M58.0 105.3 l5.5 9 l5.5 -9 M69.0 105.3 l5.5 9 l5.5 -9 M80.0 105.3 l5.5 9 l5.5 -9 M91.0 105.3 l5.5 9 l5.5 -9 M102.0 105.3 l5.5 9 l5.5 -9 M113.0 105.3 l5.5 9 l5.5 -9 M124.0 105.3 l5.5 9 l5.5 -9 M135.0 105.3 l5.5 9 l5.5 -9 M146.0 105.3 l5.5 9 l5.5 -9 M157.0 105.3 l5.5 9 l5.5 -9 M168.0 105.3 l5.5 9 l5.5 -9 M179.0 105.3 l5.5 9 l5.5 -9 M190.0 105.3 l5.5 9 l5.5 -9 M201.0 105.3 l5.5 9 l5.5 -9 M212.0 105.3 l5.5 9 l5.5 -9 M223.0 105.3 l5.5 9 l5.5 -9 M234.0 105.3 l5.5 9 l5.5 -9Z" fill="#8E0A20" stroke="#151515" stroke-width="1.4" stroke-linejoin="round"/><path d="M30.5 127.1 l5.5 9 l5.5 -9 M41.5 127.1 l5.5 9 l5.5 -9 M52.5 127.1 l5.5 9 l5.5 -9 M63.5 127.1 l5.5 9 l5.5 -9 M74.5 127.1 l5.5 9 l5.5 -9 M85.5 127.1 l5.5 9 l5.5 -9 M96.5 127.1 l5.5 9 l5.5 -9 M107.5 127.1 l5.5 9 l5.5 -9 M118.5 127.1 l5.5 9 l5.5 -9 M129.5 127.1 l5.5 9 l5.5 -9 M140.5 127.1 l5.5 9 l5.5 -9 M151.5 127.1 l5.5 9 l5.5 -9 M162.5 127.1 l5.5 9 l5.5 -9 M173.5 127.1 l5.5 9 l5.5 -9 M184.5 127.1 l5.5 9 l5.5 -9 M195.5 127.1 l5.5 9 l5.5 -9 M206.5 127.1 l5.5 9 l5.5 -9 M217.5 127.1 l5.5 9 l5.5 -9 M228.5 127.1 l5.5 9 l5.5 -9 M239.5 127.1 l5.5 9 l5.5 -9Z" fill="#FFD43B" stroke="#151515" stroke-width="1.4" stroke-linejoin="round"/><path d="M25.0 148.9 l5.5 9 l5.5 -9 M36.0 148.9 l5.5 9 l5.5 -9 M47.0 148.9 l5.5 9 l5.5 -9 M58.0 148.9 l5.5 9 l5.5 -9 M69.0 148.9 l5.5 9 l5.5 -9 M80.0 148.9 l5.5 9 l5.5 -9 M91.0 148.9 l5.5 9 l5.5 -9 M102.0 148.9 l5.5 9 l5.5 -9 M113.0 148.9 l5.5 9 l5.5 -9 M124.0 148.9 l5.5 9 l5.5 -9 M135.0 148.9 l5.5 9 l5.5 -9 M146.0 148.9 l5.5 9 l5.5 -9 M157.0 148.9 l5.5 9 l5.5 -9 M168.0 148.9 l5.5 9 l5.5 -9 M179.0 148.9 l5.5 9 l5.5 -9 M190.0 148.9 l5.5 9 l5.5 -9 M201.0 148.9 l5.5 9 l5.5 -9 M212.0 148.9 l5.5 9 l5.5 -9 M223.0 148.9 l5.5 9 l5.5 -9 M234.0 148.9 l5.5 9 l5.5 -9Z" fill="#FFFFFF" stroke="#151515" stroke-width="1.4" stroke-linejoin="round"/><path d="M30.5 170.7 l5.5 9 l5.5 -9 M41.5 170.7 l5.5 9 l5.5 -9 M52.5 170.7 l5.5 9 l5.5 -9 M63.5 170.7 l5.5 9 l5.5 -9 M74.5 170.7 l5.5 9 l5.5 -9 M85.5 170.7 l5.5 9 l5.5 -9 M96.5 170.7 l5.5 9 l5.5 -9 M107.5 170.7 l5.5 9 l5.5 -9 M118.5 170.7 l5.5 9 l5.5 -9 M129.5 170.7 l5.5 9 l5.5 -9 M140.5 170.7 l5.5 9 l5.5 -9 M151.5 170.7 l5.5 9 l5.5 -9 M162.5 170.7 l5.5 9 l5.5 -9 M173.5 170.7 l5.5 9 l5.5 -9 M184.5 170.7 l5.5 9 l5.5 -9 M195.5 170.7 l5.5 9 l5.5 -9 M206.5 170.7 l5.5 9 l5.5 -9 M217.5 170.7 l5.5 9 l5.5 -9 M228.5 170.7 l5.5 9 l5.5 -9 M239.5 170.7 l5.5 9 l5.5 -9Z" fill="#8E0A20" stroke="#151515" stroke-width="1.4" stroke-linejoin="round"/><path d="M25.0 192.4 l5.5 9 l5.5 -9 M36.0 192.4 l5.5 9 l5.5 -9 M47.0 192.4 l5.5 9 l5.5 -9 M58.0 192.4 l5.5 9 l5.5 -9 M69.0 192.4 l5.5 9 l5.5 -9 M80.0 192.4 l5.5 9 l5.5 -9 M91.0 192.4 l5.5 9 l5.5 -9 M102.0 192.4 l5.5 9 l5.5 -9 M113.0 192.4 l5.5 9 l5.5 -9 M124.0 192.4 l5.5 9 l5.5 -9 M135.0 192.4 l5.5 9 l5.5 -9 M146.0 192.4 l5.5 9 l5.5 -9 M157.0 192.4 l5.5 9 l5.5 -9 M168.0 192.4 l5.5 9 l5.5 -9 M179.0 192.4 l5.5 9 l5.5 -9 M190.0 192.4 l5.5 9 l5.5 -9 M201.0 192.4 l5.5 9 l5.5 -9 M212.0 192.4 l5.5 9 l5.5 -9 M223.0 192.4 l5.5 9 l5.5 -9 M234.0 192.4 l5.5 9 l5.5 -9Z" fill="#FFD43B" stroke="#151515" stroke-width="1.4" stroke-linejoin="round"/><path d="M30.5 214.2 l5.5 9 l5.5 -9 M41.5 214.2 l5.5 9 l5.5 -9 M52.5 214.2 l5.5 9 l5.5 -9 M63.5 214.2 l5.5 9 l5.5 -9 M74.5 214.2 l5.5 9 l5.5 -9 M85.5 214.2 l5.5 9 l5.5 -9 M96.5 214.2 l5.5 9 l5.5 -9 M107.5 214.2 l5.5 9 l5.5 -9 M118.5 214.2 l5.5 9 l5.5 -9 M129.5 214.2 l5.5 9 l5.5 -9 M140.5 214.2 l5.5 9 l5.5 -9 M151.5 214.2 l5.5 9 l5.5 -9 M162.5 214.2 l5.5 9 l5.5 -9 M173.5 214.2 l5.5 9 l5.5 -9 M184.5 214.2 l5.5 9 l5.5 -9 M195.5 214.2 l5.5 9 l5.5 -9 M206.5 214.2 l5.5 9 l5.5 -9 M217.5 214.2 l5.5 9 l5.5 -9 M228.5 214.2 l5.5 9 l5.5 -9 M239.5 214.2 l5.5 9 l5.5 -9Z" fill="#FFFFFF" stroke="#151515" stroke-width="1.4" stroke-linejoin="round"/>
-                <circle cx="140" cy="138" r="98" fill="url(#pinata-luz)"/>
-              </g>
-              <circle cx="140" cy="138" r="98" fill="none"/>
-              <!-- grietas: pinata.js las dibuja al azar en cada golpe, sobre el papel de la bola
-                   (debajo del medallón, para que el logo se vea siempre) -->
-              <g class="pinata__grietas" clip-path="url(#pinata-bola)"></g>
-              <!-- medallón festoneado con el logo original -->
-              <g fill="#fff" stroke-width="2"><circle cx="194.0" cy="138.0" r="7.5"/><circle cx="191.8" cy="153.2" r="7.5"/><circle cx="185.4" cy="167.2" r="7.5"/><circle cx="175.4" cy="178.8" r="7.5"/><circle cx="162.4" cy="187.1" r="7.5"/><circle cx="147.7" cy="191.5" r="7.5"/><circle cx="132.3" cy="191.5" r="7.5"/><circle cx="117.6" cy="187.1" r="7.5"/><circle cx="104.6" cy="178.8" r="7.5"/><circle cx="94.6" cy="167.2" r="7.5"/><circle cx="88.2" cy="153.2" r="7.5"/><circle cx="86.0" cy="138.0" r="7.5"/><circle cx="88.2" cy="122.8" r="7.5"/><circle cx="94.6" cy="108.8" r="7.5"/><circle cx="104.6" cy="97.2" r="7.5"/><circle cx="117.6" cy="88.9" r="7.5"/><circle cx="132.3" cy="84.5" r="7.5"/><circle cx="147.7" cy="84.5" r="7.5"/><circle cx="162.4" cy="88.9" r="7.5"/><circle cx="175.4" cy="97.2" r="7.5"/><circle cx="185.4" cy="108.8" r="7.5"/><circle cx="191.8" cy="122.8" r="7.5"/></g>
-              <circle cx="140" cy="138" r="54" fill="#fff" stroke="none"/>
-              <circle cx="140" cy="138" r="46" fill="none" stroke="#C8102E" stroke-width="2" stroke-dasharray="4 4"/>
-              <image href="assets/img/logo-martin-flores.png" x="100" y="119" width="80" height="38" preserveAspectRatio="xMidYMid meet"/>
-            </g>
-          </svg>
+          <span class="pinata__reserva">
+            <i class="pinata__cuerda"></i>
+            <img class="pinata__foto" src="assets/img/pinata.webp" alt="" width="596" height="595">
+            <svg viewBox="0 0 400 400" aria-hidden="true" focusable="false"><path class="pinata__raja" d="M205 190l-22 26 14 18-26 34"/><path class="pinata__raja" d="M205 190l34 14 10 30 30 12"/><path class="pinata__raja" d="M205 190l-40-16-22 14-34-10"/><path class="pinata__raja" d="M205 190l12-34 26-10 6-26"/><path class="pinata__raja" d="M239 204l-14 40 22 30-8 34"/></svg>
+          </span>
         </button>
       </div>
-      <h2 class="bienvenida__titulo" id="bienvenida-titulo">¡Rompe la <span>piñata!</span></h2>
-      <p class="bienvenida__texto" id="bienvenida-texto">Dale 3 golpes y pasa a la tienda de fiestas de Triana.</p>
+      <h2 class="bienvenida__titulo" id="bienvenida-titulo">¡Rompe la piñata!</h2>
+      <p class="visualmente-oculto" id="bienvenida-texto">Dale 3 golpes para entrar en la tienda, o pulsa Saltar.</p>
+      <p class="pinata__mensaje" aria-live="polite">Dale 3 golpes y pasa a la tienda</p>
       <ol class="pinata__golpes" aria-hidden="true"><li></li><li></li><li></li></ol>
-      <p class="pinata__mensaje" aria-live="polite">Pulsa la piñata para golpearla</p>
+    </div>
+    <div class="bienvenida__mandos">
+      <button class="bienvenida__sonido" type="button" aria-pressed="false">Sonido: <span>no</span></button>
+      <button class="bienvenida__saltar" type="button" aria-label="Saltar y entrar en la tienda">Saltar</button>
     </div>
   </div>
   <script>
@@ -110,31 +88,25 @@
 
   <header class="cabecera"></header>
 
-  <main id="contenido">
-    <!-- Escaparate: buscar primero, fotos reales del catálogo al lado -->
-    <section class="escaparate" aria-labelledby="titulo-hero">
-      <div class="contenedor escaparate__grid">
-        <div>
-          <h1 id="titulo-hero">Tu tienda de fiestas <span>en Triana</span></h1>
-          <p class="escaparate__texto">Disfraces, golosinas, piñatas y todo para celebrar. La tienda de Calle Pureza de siempre, ahora también en el móvil.</p>
+  <main id="contenido" class="portada">
+    <section class="hero" aria-labelledby="titulo-hero">
+      <div class="contenedor hero__grid">
+        <div class="hero__texto">
+          <h1 id="titulo-hero">Haz que cada fiesta sea inolvidable</h1>
+          <p>Disfraces, golosinas, piñatas y todo lo que hace falta para celebrar. En la Calle Pureza de Triana y ahora también en tu móvil.</p>
           <form class="busqueda-grande" role="search" action="categoria.html">
             <label class="visualmente-oculto" for="buscar-grande">¿Qué estás buscando?</label>
-            <input id="buscar-grande" name="q" type="search" placeholder="Rey Mago, piñata unicornio, chuches…" autocomplete="off">
+            <input id="buscar-grande" name="q" type="search" placeholder="Rey Mago, piñata, chuches…" autocomplete="off">
             <button type="submit">Buscar</button>
           </form>
-          <p class="atajos">Lo más buscado ahora: <a href="categoria.html?c=navidad">Reyes y cabalgatas</a>, <a href="categoria.html?c=disfraces">disfraces infantiles</a>, <a href="categoria.html?c=pinatas">piñatas</a> y <a href="categoria.html?c=golosinas">chuches a granel</a>.</p>
-          <div class="datos-rapidos">
-            <span data-estado-tienda>Horario de la tienda</span>
-            <a class="js-whatsapp" href="https://wa.me/34644352942" target="_blank" rel="noopener">WhatsApp 644 352 942</a>
-          </div>
+          <p class="atajos">Ahora se busca: <a href="categoria.html?c=navidad">Reyes y cabalgatas</a>, <a href="categoria.html?c=disfraces">disfraces</a> y <a href="categoria.html?c=pinatas">piñatas</a>.</p>
         </div>
-        <!-- Las fotos las pone inicio.js con productos reales del catálogo -->
-        <div class="mosaico" id="mosaico" aria-label="Algunos productos de la tienda"></div>
+        <!-- Bodegón 3D propio (scripts/portada_blender.py) -->
+        <img class="hero__foto" src="assets/img/portada.webp" srcset="assets/img/portada-800.webp 800w, assets/img/portada.webp 1570w" sizes="(min-width: 960px) 56vw, 100vw" alt="Un burro de piñata con el logo de Martín Flores, un gorro de fiesta, una corona de Rey Mago, un antifaz y caramelos" width="1570" height="950" fetchpriority="high">
       </div>
     </section>
 
-    <!-- Ventajas en texto llano -->
-    <section class="franja" aria-label="Cómo comprar">
+    <section class="ventajas" aria-label="Cómo comprar">
       <ul class="contenedor">
         <li>Envío a toda España</li>
         <li>Recogida gratis en Calle Pureza, 74</li>
@@ -142,65 +114,61 @@
       </ul>
     </section>
 
-    <!-- Directorio de secciones con el número real de artículos -->
-    <section class="seccion" aria-labelledby="titulo-secciones">
+    <section class="seccion" id="categorias" aria-labelledby="titulo-secciones">
       <div class="contenedor">
         <div class="cabecera-seccion">
-          <h2 id="titulo-secciones">Qué hay en la tienda</h2>
-          <p>Aquí tienes una selección. La web actual tiene muchos más (solo de disfraces, más de 1.200) y la tienda, todavía más.</p>
+          <h2 id="titulo-secciones">¿Qué se celebra?</h2>
+          <a class="enlace" href="categoria.html">Ver toda la tienda</a>
         </div>
-        <ul class="directorio" id="directorio"></ul>
+        <ul class="categorias" id="lista-categorias"></ul>
       </div>
     </section>
 
-    <!-- Favoritos -->
-    <section class="seccion seccion--gris" aria-labelledby="titulo-destacados">
+    <section class="seccion" aria-labelledby="titulo-destacados">
       <div class="contenedor">
         <div class="cabecera-seccion">
-          <h2 id="titulo-destacados">Lo que más se lleva</h2>
-          <a class="enlace" href="categoria.html">Ver toda la tienda</a>
+          <h2 id="titulo-destacados">Para empezar la lista</h2>
+          <p>Aquí tienes una selección. En la web actual hay más de 1.200 disfraces y, en la tienda, todavía más.</p>
         </div>
         <ul class="rejilla rejilla--4" id="destacados"></ul>
       </div>
     </section>
 
-    <!-- Temporada de Reyes -->
     <section class="reyes" aria-labelledby="titulo-reyes">
       <div class="contenedor reyes__cabeza">
-        <h2 id="titulo-reyes">¿Sales en la cabalgata? <span>Caramelos, trajes y coronas.</span></h2>
+        <img class="reyes__corona" src="assets/img/iconos/navidad.webp" alt="" width="420" height="380" loading="lazy">
         <div>
+          <h2 id="titulo-reyes">¿Sales en la cabalgata?</h2>
           <p>Trajes de rey y de paje, pelucas, coronas y caramelos para tirar. Si es para una carroza entera, escríbenos y te preparamos el pedido.</p>
           <div class="acciones">
-            <a class="boton boton--claro" href="categoria.html?c=navidad">Ver Navidad y cabalgatas</a>
+            <a class="boton boton--principal" href="categoria.html?c=navidad">Ver Navidad y cabalgatas</a>
             <a class="reyes__telefono js-whatsapp" data-texto="Hola, salimos en cabalgata y queremos pedir caramelos en cantidad" href="https://wa.me/34644352942" target="_blank" rel="noopener">Pedir en cantidad por WhatsApp</a>
           </div>
         </div>
       </div>
-      <ul class="tira" id="tira-reyes" aria-label="Productos de Navidad y cabalgatas"></ul>
+      <ul class="tira" id="tira-reyes" aria-label="Productos de Navidad y cabalgatas" tabindex="0"></ul>
     </section>
 
-    <!-- Reseñas reales de Google Maps (consultadas el 2026-12-21). Fragmentos literales, cada uno con enlace a la reseña en el perfil de su autor.
-         CARRUSEL: la lista real (ol) va dentro de .carrusel__pista; inicio.js añade copias ocultas (aria-hidden + inert)
+    <!-- Nosotros + reseñas de Google Maps (consultadas el 2026-12-21). Fragmentos literales, cada uno con enlace al perfil de su autor.
+         CARRUSEL: la lista (ol) va dentro de .carrusel__pista; inicio.js añade copias ocultas (aria-hidden + inert)
          para que el bucle no tenga saltos. Las estrellas usan el símbolo #estrella (definido una sola vez aquí). -->
-    <section class="seccion" aria-labelledby="titulo-resenas">
+    <section class="seccion nosotros" id="nosotros" aria-labelledby="titulo-nosotros">
       <svg class="visualmente-oculto" aria-hidden="true" focusable="false">
         <symbol id="estrella" viewBox="0 0 24 24"><path d="M12 2.6l2.85 6.05 6.6.78-4.88 4.53 1.3 6.54L12 17.2l-5.87 3.3 1.3-6.54-4.88-4.53 6.6-.78z"/></symbol>
       </svg>
-      <div class="contenedor resenas__nota">
+      <div class="contenedor nosotros__grid">
         <div>
-          <h2 id="titulo-resenas">Lo que cuentan en Google</h2>
-          <p class="resenas__cifra"><b>4,9</b> de 5</p>
+          <h2 id="titulo-nosotros">En Triana desde 1948</h2>
+          <p class="nosotros__texto">Somos la tienda de fiestas de la Calle Pureza. Si montas un cumpleaños, una despedida, una función del cole o una carroza, entra y cuéntanoslo: te ayudamos a encontrar lo que falta.</p>
+          <a class="boton boton--borde" href="contacto.html">Cuéntanos tu fiesta</a>
         </div>
-        <div>
-          <p>Con <strong>643 opiniones</strong> en Google Maps. 574 de ellas, de cinco estrellas.</p>
-          <a class="boton boton--borde" href="https://www.google.com/maps/place/Martin+Flores+Articulos+Para+Disfraces/@37.3833816,-6.0006228,17z/data=!4m8!3m7!1s0xd126c1444500569:0xedf4a367175f4cf6!8m2!3d37.3833816!4d-6.0006228!9m1!1b1!16s%2Fg%2F1tdbs3mj" target="_blank" rel="noopener">Leer todas en Google</a>
-          <p class="resenas__fuente">Datos de Google Maps a 21 de diciembre de 2026.</p>
+        <div class="nota">
+          <p class="nota__cifra"><b>4,9</b> de 5 en Google</p>
+          <p>643 opiniones, 574 de cinco estrellas</p>
+          <a class="enlace" href="https://www.google.com/maps/place/Martin+Flores+Articulos+Para+Disfraces/@37.3833816,-6.0006228,17z/data=!4m8!3m7!1s0xd126c1444500569:0xedf4a367175f4cf6!8m2!3d37.3833816!4d-6.0006228!9m1!1b1!16s%2Fg%2F1tdbs3mj" target="_blank" rel="noopener">Leer todas</a>
         </div>
       </div>
       <div class="carrusel" id="carrusel-resenas">
-        <div class="contenedor carrusel__mandos">
-          <button class="carrusel__pausa" type="button" aria-controls="carrusel-resenas">Pausar</button>
-        </div>
         <div class="carrusel__ventana">
           <div class="carrusel__pista">
             <ol class="resenas__lista" aria-label="Reseñas de clientes en Google">
@@ -231,19 +199,26 @@
             </ol>
           </div>
         </div>
+        <div class="contenedor carrusel__mandos">
+          <p class="resenas__fuente">Datos de Google Maps a 21 de diciembre de 2026.</p>
+          <button class="carrusel__pausa" type="button" aria-controls="carrusel-resenas">Pausar</button>
+        </div>
       </div>
     </section>
 
-    <!-- Visítanos -->
-    <section class="seccion seccion--gris" id="visitanos" aria-labelledby="titulo-visitanos">
-      <div class="contenedor visitanos">
-        <div class="ficha-tienda">
+    <section class="seccion visita" id="visitanos" aria-labelledby="titulo-visitanos">
+      <div class="contenedor">
+        <div class="cabecera-seccion">
           <h2 id="titulo-visitanos">Visítanos en Triana</h2>
-          <p class="barrio">Calle Pureza, 74, en Triana.</p>
+          <p>Entre la capilla de los Marineros y Santa Ana. Pulsa el pin para ver la dirección y el horario.</p>
+        </div>
+        <div class="visita__grid">
+        <div class="mapa mapa--grande" data-mapa></div>
+        <div class="visita__datos">
           <p class="estado-tienda" data-estado-tienda>Horario de la tienda</p>
           <table class="horario">
             <caption class="visualmente-oculto">Horario de la tienda</caption>
-            <tr data-dias="1,2,3,4,5"><th scope="row">Lunes a viernes</th><td>10:00–13:45 y 17:00–19:45</td></tr>
+            <tr data-dias="1,2,3,4,5"><th scope="row">Lunes a viernes</th><td><span class="hora">10:00–13:45</span> y <span class="hora">17:00–19:45</span></td></tr>
             <tr data-dias="6"><th scope="row">Sábado</th><td>10:00–13:45</td></tr>
             <tr data-dias="0"><th scope="row">Domingo</th><td>Cerrado</td></tr>
           </table>
@@ -253,14 +228,8 @@
             <li><b>Dirección</b><span>Calle Pureza, 74, 41010 Sevilla</span></li>
             <li><b>Correo</b><a href="mailto:info.martinflores@gmail.com">info.martinflores@gmail.com</a></li>
           </ul>
-          <div class="acciones">
-            <a class="boton boton--negro" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Pureza+74+Sevilla" target="_blank" rel="noopener">Cómo llegar</a>
-            <a class="enlace" href="contacto.html">Escríbenos</a>
-          </div>
+          <a class="boton boton--principal" href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Pureza+74+Sevilla" target="_blank" rel="noopener">Cómo llegar</a>
         </div>
-        <div class="mapa">
-          <iframe title="Mapa: Martín Flores, Calle Pureza 74, Sevilla" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-            src="https://maps.google.com/maps?q=Calle%20Pureza%2074%2C%2041010%20Sevilla&amp;z=16&amp;output=embed"></iframe>
         </div>
       </div>
     </section>
@@ -273,6 +242,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/cuentas.js"></script>
+  <script src="assets/js/mapa.js"></script>
   <script src="assets/js/inicio.js"></script>
   <script src="assets/js/pinata.js"></script>
 </body>
