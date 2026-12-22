@@ -61,7 +61,7 @@
         <button class="pinata__boton" type="button" aria-label="Golpear la piñata. Quedan 3 golpes">
           <span class="pinata__reserva">
             <i class="pinata__cuerda"></i>
-            <img class="pinata__foto" src="assets/img/pinata.webp" alt="" width="596" height="595">
+            <img class="pinata__foto" src="assets/img/pinata.webp" alt="" width="596" height="595" fetchpriority="high">
             <svg viewBox="0 0 400 400" aria-hidden="true" focusable="false"><path class="pinata__raja" d="M205 190l-22 26 14 18-26 34"/><path class="pinata__raja" d="M205 190l34 14 10 30 30 12"/><path class="pinata__raja" d="M205 190l-40-16-22 14-34-10"/><path class="pinata__raja" d="M205 190l12-34 26-10 6-26"/><path class="pinata__raja" d="M239 204l-14 40 22 30-8 34"/></svg>
           </span>
         </button>
@@ -82,9 +82,16 @@
       if (!sessionStorage.getItem('mf-pinata-vista')) {
         document.getElementById('bienvenida').hidden = false;
         document.documentElement.classList.add('con-bienvenida');
+        // Todo lo del 3D se pide ya y a la vez, sin esperar a que cada archivo descubra el siguiente
+        const three = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
+        const pide = (rel, href, como) => { const l = document.createElement('link'); l.rel = rel; if (como) l.as = como; l.crossOrigin = 'anonymous'; l.href = href; document.head.append(l); };
+        ['assets/js/pinata3d.js', 'assets/js/confeti3d.js', three + 'build/three.module.min.js', three + 'examples/jsm/loaders/GLTFLoader.js', three + 'examples/jsm/utils/BufferGeometryUtils.js'].forEach(u => pide('modulepreload', u));
+        pide('preload', 'assets/modelos/pinata.glb', 'fetch');
+        ['papel', 'papel-relieve'].forEach(n => pide('preload', `assets/modelos/${n}.webp`, 'image'));
       }
     } catch (e) { /* sin sessionStorage: no se enseña */ }
   </script>
+  <script src="assets/js/pinata.js"></script><!-- aquí y no al final: así empieza sin esperar al resto de la página -->
 
   <header class="cabecera"></header>
 
@@ -150,7 +157,7 @@
     </section>
 
     <!-- Nosotros + reseñas de Google Maps (consultadas el 2026-12-21). Fragmentos literales, cada uno con enlace al perfil de su autor.
-         CARRUSEL: la lista (ol) va dentro de .carrusel__pista; inicio.js añade copias ocultas (aria-hidden + inert)
+         CARRUSEL: la lista (ol) va dentro de .carrusel__pista; inicio.js añade copias (aria-hidden y sin foco)
          para que el bucle no tenga saltos. Las estrellas usan el símbolo #estrella (definido una sola vez aquí). -->
     <section class="seccion nosotros" id="nosotros" aria-labelledby="titulo-nosotros">
       <svg class="visualmente-oculto" aria-hidden="true" focusable="false">
@@ -244,6 +251,5 @@
   <script src="assets/js/cuentas.js"></script>
   <script src="assets/js/mapa.js"></script>
   <script src="assets/js/inicio.js"></script>
-  <script src="assets/js/pinata.js"></script>
 </body>
 </html>

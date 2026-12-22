@@ -101,9 +101,15 @@ Sobria y con un solo gesto: la fiesta la ponen los objetos 3D y las fotos, no lo
 - `assets/js/confeti3d.js`: papelillos en un solo `InstancedMesh`; saltan del punto golpeado y de las grietas abiertas, hacia fuera.
 - Sin WebGL, sin internet o abriendo `index.html` con doble clic, sale una imagen de la misma piñata con grietas dibujadas, palo, confeti que cae y la misma mecánica. **Para verla en 3D hace falta servidor local o la web publicada.**
 
-Regenerar los modelos e imágenes: las órdenes están al principio de `scripts/pinata_blender.py`, `iconos_blender.py` y `portada_blender.py`.
+Regenerar los modelos e imágenes: las órdenes están al principio de `scripts/pinata_blender.py`, `iconos_blender.py` y `portada_blender.py`. Después de exportar el GLB, pasarle siempre `scripts/aligerar_glb.py` (un 23 % menos de descarga, misma forma).
+
+**Carga:** la imagen del burro se ve desde el principio y el 3D la releva al estar listo. `index.html` pide todos los archivos del 3D a la vez; los sombreadores se preparan de 3 en 3 (`A_LA_VEZ`) y todo se dibuja una vez antes de enseñarlo, para que el primer golpe no se congele. Un golpe dado antes de tiempo se da al momento sobre la imagen, y el 3D entra después con esa grieta ya hecha. Los datos del GLB se pasan a decimales al cargar (`aDecimales`): sin eso, Windows se para casi un segundo. El sonido final (cañón de confeti) se calcula en `pinata.js`, sin archivos.
 
 **Reseñas en carrusel infinito** (`inicio.js` + CSS): la lista real con 5 estrellas amarillas por reseña; el JS añade copias (`aria-hidden` y sin foco, pero con los enlaces activos: con `inert` no respondían al clic) y la pista se mueve `translateX(-50%)` en bucle. Se para al pasar el ratón, con el foco dentro y con el botón «Pausar». Con «reducir movimiento», sin bucle: scroll lateral con las 3 reseñas.
+
+**En móvil, pantallas táctiles o con movimiento reducido** (`.carrusel--pasa`): se desliza con el dedo y pasa sola cada 4,5 s, sin depender de animaciones CSS. Con movimiento reducido cambia con un fundido.
+
+**Fondo quieto:** con el menú, los filtros, una ventana o la bienvenida abiertos, la página de detrás no se mueve (CSS `html:has(…)` + `MF.fondoQuieto(capa)` de `app.js`). Una capa nueva hay que añadirla en los dos sitios.
 
 ## Para pasarla a web real
 
