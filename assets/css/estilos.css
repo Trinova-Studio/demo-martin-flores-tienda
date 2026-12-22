@@ -158,6 +158,8 @@ body:not(.pagina-inicio) .buscador { display: block; flex: 0 1 300px; min-width:
 .menu__categorias img { width: 56px; height: 56px; object-fit: contain; transition: transform .6s var(--rebote); }
 .menu__categorias a:hover img { transform: scale(1.1); }
 .velo { position: fixed; inset: 0; z-index: var(--z-velo); opacity: 0; visibility: hidden; }
+.velo--filtros { background: rgba(28, 30, 38, .5); transition: opacity .3s, visibility .3s; }
+.velo--filtros.visible { opacity: 1; visibility: visible; }
 
 /* Móvil y tableta: panel a pantalla completa que se abre en círculo desde el botón */
 @media (max-width: 1099px) {
@@ -307,7 +309,13 @@ body:not(.pagina-inicio) .buscador { display: block; flex: 0 1 300px; min-width:
 .carrusel__pausa:hover { border-color: var(--rojo); color: var(--rojo); }
 .carrusel__ventana { overflow: hidden; padding-block: 1rem; }
 .carrusel__pista { display: flex; width: max-content; animation: marquesina var(--duracion, 24s) linear infinite; }
-.carrusel__ventana:hover .carrusel__pista, .carrusel__ventana:focus-within .carrusel__pista, .carrusel--pausado .carrusel__pista { animation-play-state: paused; }
+.carrusel__ventana:has(:focus-visible) .carrusel__pista, .carrusel--pausado .carrusel__pista, .carrusel--lejos .carrusel__pista { animation-play-state: paused; }
+@media (hover: hover) { .carrusel__ventana:hover .carrusel__pista { animation-play-state: paused; } } /* en táctil, el «hover» se queda pegado */
+/* Móvil y movimiento reducido: se desliza con el dedo y pasa sola (inicio.js) */
+.carrusel--pasa .carrusel__ventana { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.carrusel--pasa .carrusel__ventana::-webkit-scrollbar { display: none; }
+.carrusel--pasa .carrusel__pista { animation: none; }
+.carrusel--pasa .resena { scroll-snap-align: start; scroll-snap-stop: always; }
 @keyframes marquesina { to { transform: translateX(-50%); } }
 .resenas__lista { display: flex; gap: var(--hueco); list-style: none; margin: 0; padding: 0 var(--hueco) 0 0; }
 .resena { position: relative; flex: 0 0 var(--tarjeta); display: flex; flex-direction: column; padding: .25rem 2rem; border-left: 1px solid var(--linea-2); }
@@ -321,10 +329,7 @@ body:not(.pagina-inicio) .buscador { display: block; flex: 0 1 300px; min-width:
 .resena__pie a { font-weight: 700; }
 .resena__pie a::after { content: ""; position: absolute; inset: 0; } /* toda la tarjeta abre la reseña */
 @media (min-width: 768px) { .carrusel { --tarjeta: 400px; } }
-@media (prefers-reduced-motion: reduce) {
-  .carrusel__ventana { overflow-x: auto; }
-  .resenas__lista--copia, .carrusel__pausa { display: none; }
-}
+@media (max-width: 767px) { .carrusel { --tarjeta: min(86vw, 360px); } .resena { padding-inline: 1.25rem; } }
 
 /* Visítanos: foto aérea con la ruta a pie y, al lado, lo que hace falta para venir */
 .mapa__vista { position: relative; overflow: hidden; container-type: size; height: clamp(400px, 42vw, 540px); border-radius: var(--radio-l); background: #C9C2BA; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
@@ -496,7 +501,7 @@ body:not(.pagina-inicio) .buscador { display: block; flex: 0 1 300px; min-width:
 #ver-mas { min-width: 240px; }
 @media (max-width: 899px) {
   .filtros {
-    position: fixed; inset: auto 0 0 0; z-index: var(--z-panel); max-height: 85vh; overflow-y: auto; padding: 1.5rem 1.25rem 1.25rem;
+    position: fixed; inset: auto 0 0 0; z-index: var(--z-panel); max-height: 85vh; max-height: 85dvh; overflow-y: auto; padding: 1.5rem 1.25rem 1.25rem;
     border-radius: var(--radio-xl) var(--radio-xl) 0 0;
     transform: translateY(100%); visibility: hidden; transition: transform .4s var(--suave), visibility .4s;
   }
@@ -507,7 +512,7 @@ body:not(.pagina-inicio) .buscador { display: block; flex: 0 1 300px; min-width:
 }
 @media (min-width: 900px) {
   .listado { grid-template-columns: 240px 1fr; gap: 2.5rem; }
-  .boton-filtros { display: none; }
+  .boton-filtros, .velo--filtros { display: none; }
   .filtros { position: sticky; top: calc(var(--cabecera) + 1rem); padding: 1.5rem; border: 1px solid var(--linea); border-radius: var(--radio-l); }
   .filtros fieldset:last-of-type { border-bottom: 0; margin-bottom: .5rem; }
 }
@@ -663,10 +668,15 @@ dialog.modal {
 }
 dialog.modal[open] { animation: modal-entra .35s var(--suave); }
 @keyframes modal-entra { from { opacity: 0; transform: translateY(14px) scale(.98); } }
-dialog.modal::backdrop { background: rgba(28, 30, 38, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-/* Con una ventana abierta, el fondo no se mueve: solo se desplaza la ventana */
-html:has(dialog.modal[open]) { overflow: hidden; }
-dialog.modal { overscroll-behavior: contain; }
+dialog.modal::backdrop { background: rgba(28, 30, 38, .55); } /* sin desenfoque: en móviles sencillos daba tirones */
+/* Con una capa abierta (ventana, menú, filtros), el fondo no se mueve. Va en
+   html y no en body: html ya tiene overflow-x propio y el de body no contaría.
+   En móviles lo remata app.js (ver «Fondo quieto»). */
+html:has(dialog[open]) { overflow: hidden; }
+@media (max-width: 1099px) { html:has(.menu.abierto) { overflow: hidden; } }
+@media (max-width: 899px) { html:has(.filtros.abierto) { overflow: hidden; } }
+dialog.modal, .menu, .filtros, .bienvenida { overscroll-behavior: contain; }
+.tira, .chips, .area__menu ul, .tabla-envoltura { overscroll-behavior-x: contain; }
 .modal__cuerpo { display: grid; gap: 1.25rem; padding: 1.25rem; }
 .modal__cuerpo h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); margin-top: .3rem; }
 .modal__cuerpo img { width: 100%; aspect-ratio: 4 / 5; object-fit: contain; background: var(--niebla); max-height: 50vh; mix-blend-mode: multiply; border-radius: var(--radio-l); padding: 1rem; }
@@ -702,15 +712,16 @@ dialog.modal { overscroll-behavior: contain; }
 .pinata__foto { position: relative; width: 100%; height: auto; }
 .pinata__cuerda { position: absolute; left: 55.5%; bottom: 99.5%; width: 3.4%; height: 100vh; transform: translateX(-50%); background: url("../img/cuerda.webp") 50% 100% / 100% auto repeat-y; }
 .pinata__reserva svg { position: absolute; inset: 0; }
-.pinata__raja { fill: none; stroke: var(--tinta); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.pinata__raja { fill: none; stroke: #5A3417; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
 .pinata__raja.visible { opacity: 1; }
 /* Palo de la reserva sin 3D: la punta está en el punto golpeado y gira desde la mano */
 .palo { position: fixed; z-index: calc(var(--z-bienvenida) + 1); width: 16px; height: 300px; margin: -14px 0 0 -8px; border-radius: 8px; transform-origin: 50% 100%; pointer-events: none; background: linear-gradient(90deg, #E3B676, #B98345); }
-.bienvenida--3d .pinata__reserva, .bienvenida--cargando .pinata__reserva { visibility: hidden; }
-.bienvenida--cargando .pinata__boton { cursor: progress; }
+/* La imagen se ve desde el primer momento; el 3D aparece encima y la releva */
+.bienvenida--3d .pinata__reserva { visibility: hidden; transition: visibility 0s .3s; }
 /* Lienzo WebGL a pantalla completa: no recibe clics, los recibe el botón de debajo */
-.pinata3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
-.pinata3d--fuera { z-index: calc(var(--z-bienvenida) + 1); }
+.pinata3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; animation: pinata-aparece .3s ease-out; }
+@keyframes pinata-aparece { from { opacity: 0; } }
+.pinata3d--fuera { animation: none; z-index: calc(var(--z-bienvenida) + 1); }
 .bienvenida__titulo { position: relative; z-index: 2; font-size: clamp(2.7rem, 10.5vw, 5.6rem); line-height: .95; margin: 1rem 0 .15em; }
 .pinata__mensaje { position: relative; z-index: 2; font-size: clamp(1.1rem, 3.4vw, 1.35rem); font-weight: 600; margin: 0; min-height: 1.6em; }
 .pinata__golpes { position: relative; z-index: 2; display: flex; gap: .55rem; list-style: none; margin: .7rem 0 0; padding: 0; }
