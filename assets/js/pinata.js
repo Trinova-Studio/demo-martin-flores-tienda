@@ -84,7 +84,7 @@
       suena(este >= GOLPES, este);
       if (!motor) golpeImagen(p, caja, este);
     }, llega);
-    if (golpes >= GOLPES) setTimeout(romper, llega + (reducido ? 350 : 480));
+    if (golpes >= GOLPES) setTimeout(romper, llega + (reducido ? 350 : motor ? 60 : 0)); // el último golpe la parte en el acto (en 3D, al tocar el palo; esto abre la tienda)
   });
 
   /* ---------- Reserva sin WebGL: la imagen se balancea y se agrieta ---------- */

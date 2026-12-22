@@ -43,7 +43,7 @@ export function crearConfeti({ padre, max, geometria, escala = 1, colores }) {
 
   // Con color propio (caramelos): celofán que brilla. Con «colores»: papel satinado, que destella al girar
   const mat = new THREE.MeshStandardMaterial({
-    side: THREE.DoubleSide, transparent: true, map: geometria ? null : texturaPapel(), vertexColors: !!geometria && !colores,
+    side: THREE.DoubleSide, forceSinglePass: true, transparent: true, map: geometria ? null : texturaPapel(), vertexColors: !!geometria && !colores,
     roughness: colores ? 0.42 : 0.2, metalness: colores ? 0.3 : 0, envMapIntensity: 1.2,
   });
   mat.onBeforeCompile = s => { // opacidad distinta para cada papelito

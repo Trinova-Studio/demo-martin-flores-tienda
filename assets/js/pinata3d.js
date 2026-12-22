@@ -79,6 +79,7 @@ const GRIETA = `
   varying vec3 vReposo;
   uniform vec3 uGolpe[${MAX_GOLPES}], uEjeU[${MAX_GOLPES}], uEjeV[${MAX_GOLPES}];
   uniform float uLargo[${MAX_GOLPES}];
+  uniform vec4 uRama[${MAX_GOLPES * 5}];
   ${RELLENO}
   float azar(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
   float quiebro(float x, float s) { float i = floor(x); return mix(azar(i + s), azar(i + 1.0 + s), x - i) * 2.0 - 1.0; }
@@ -89,18 +90,26 @@ const GRIETA = `
       vec3 q = p - uGolpe[k];
       if (abs(dot(q, cross(uEjeU[k], uEjeV[k]))) > 0.55) continue; // no atraviesa al otro lado
       vec2 c = vec2(dot(q, uEjeU[k]), dot(q, uEjeV[k]));
-      float r = length(c), a = atan(c.y, c.x), sem = float(k) * 31.7 + 3.0;
-      d = min(d, r - min(uLargo[k], 1.1) * 0.135 * (1.0 + 0.45 * quiebro((a + 3.1416) * 2.4, sem)));
+      float r = length(c), sem = float(k) * 31.7 + 3.0;
+      if (r > uLargo[k] + 0.2) continue; // lejos de este golpe: nada que dibujar (y se ahorra casi todo el cálculo)
+      if (r < 0.26) d = min(d, r - min(uLargo[k], 1.1) * 0.135 * (1.0 + 0.45 * quiebro((atan(c.y, c.x) + 3.1416) * 2.4, sem)));
       for (int j = 0; j < 5; j++) {
-        float s = sem + float(j) * 7.3;
-        float giro = (float(j) + 0.8 * (azar(s) - 0.5)) * 1.2566 + sem, largo = uLargo[k] * (0.5 + 0.5 * azar(s + 2.0));
-        float x = dot(c, vec2(cos(giro), sin(giro))), y = dot(c, vec2(-sin(giro), cos(giro)));
-        if (x < 0.0 || x > largo) continue;
+        vec4 rama = uRama[k * 5 + j]; // coseno, seno, largo relativo y semilla, calculados una vez
+        float s = rama.w, largo = uLargo[k] * rama.z;
+        float x = dot(c, rama.xy), y = dot(c, vec2(-rama.y, rama.x));
+        if (x < 0.0 || x > largo || abs(y) > 0.18) continue;
         d = min(d, abs(y - quiebro(x * 7.0, s) * 0.1 * min(1.0, x * 4.0)) - (0.014 + 0.026 * min(uLargo[k], 1.2)) * (1.0 - x / largo));
       }
     }
     return d;
   }`;
+
+// Ramas de cada grieta: la misma fórmula del sombreador, resuelta aquí
+const RAMAS = Array.from({ length: MAX_GOLPES * 5 }, (_, i) => {
+  const azar = n => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+  const sem = Math.floor(i / 5) * 31.7 + 3, j = i % 5, s = sem + j * 7.3, giro = (j + 0.8 * (azar(s) - 0.5)) * 1.2566 + sem;
+  return new THREE.Vector4(Math.cos(giro), Math.sin(giro), 0.5 + 0.5 * azar(s + 2), s);
+});
 
 /* Abolladura: la zona golpeada se mete hacia dentro y vuelve casi del todo */
 const CABEZA = `#include <common>
@@ -145,7 +154,9 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   lienzo.setAttribute('aria-hidden', 'true');
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance' });
   const estrecho = innerWidth < 700;
-  renderer.setPixelRatio(estrecho ? Math.min(devicePixelRatio || 1, 1.75) : 1.5);
+  // Nitidez: 1,5 por píxel, con un tope de puntos en total para que en pantallas grandes no se atragante la gráfica
+  let calidad = 1; // baja sola, antes del primer golpe, si el equipo no llega (ver bucle)
+  const nitidez = () => Math.min(estrecho ? Math.min(devicePixelRatio || 1, 1.75) : 1.5, Math.sqrt(2.5e6 / (innerWidth * innerHeight))) * calidad;
 
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.22;
@@ -182,7 +193,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
 
   // El papel lleva las grietas: por dentro, oscuro; en el borde, cartón rasgado
   const lista = f => Array.from({ length: MAX_GOLPES }, f);
-  const marcas = { uReposo: { value: new THREE.Matrix4() }, uReposoInv: { value: new THREE.Matrix4() }, uMira: { value: lista(() => V()) }, uHunde: { value: new Array(MAX_GOLPES).fill(0) }, uGolpe: { value: lista(() => V()) }, uEjeU: { value: lista(() => V(1)) }, uEjeV: { value: lista(() => V(0, 1)) }, uLargo: { value: new Array(MAX_GOLPES).fill(0) } };
+  const marcas = { uRama: { value: RAMAS }, uReposo: { value: new THREE.Matrix4() }, uReposoInv: { value: new THREE.Matrix4() }, uMira: { value: lista(() => V()) }, uHunde: { value: new Array(MAX_GOLPES).fill(0) }, uGolpe: { value: lista(() => V()) }, uEjeU: { value: lista(() => V(1)) }, uEjeV: { value: lista(() => V(0, 1)) }, uLargo: { value: new Array(MAX_GOLPES).fill(0) } };
   const metaLargo = new Array(MAX_GOLPES).fill(0), hunde = lista(() => muelle(5.5, 13));
   materiales.papel.onBeforeCompile = s => {
     Object.assign(s.uniforms, marcas);
@@ -205,6 +216,9 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
       .replace('#include <color_fragment>', 'diffuseColor.rgb = relleno(vReposo) * 0.8;');
   };
 
+  // Un material de sombra para lo que tiene huesos y otro para lo rígido: si comparten uno, Three.js lo reconfigura en cada objeto y fotograma
+  const sombraPiel = materiales.sombraPiel = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  const sombraRigida = materiales.sombraRigida = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   const modelo = gltf.scene;
   const mallas = [];
   let geoCaramelo = null, geosCaramelo = [];
@@ -237,6 +251,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     o.material = materiales[o.material.name] || materiales.papel;
     o.frustumCulled = false;
     o.castShadow = o.receiveShadow = true;
+    if (!o.material.map) o.customDepthMaterial = sombraPiel;
     mallas.push(o);
   });
 
@@ -292,7 +307,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setIndex(ind); geo.computeVertexNormals();
     const o = new THREE.Mesh(geo, materiales.cuerda);
-    o.castShadow = o.receiveShadow = true; o.frustumCulled = false; colgada.add(o);
+    o.castShadow = o.receiveShadow = true; o.customDepthMaterial = sombraRigida; o.frustumCulled = false; colgada.add(o);
     return o;
   }
   const curva = p => new THREE.CatmullRomCurve3(p);
@@ -322,7 +337,35 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   const deHueso = i => new THREE.Matrix4().multiplyMatrices(piel.skeleton.bones[i].matrixWorld, piel.skeleton.boneInverses[i]).multiply(piel.bindMatrix);
   marcas.uReposo.value.multiplyMatrices(invModelo, deHueso(0));
   const reposoInv = marcas.uReposoInv.value.copy(marcas.uReposo.value).invert();
-  const golpeables = mallas.filter(o => o.material === materiales.papel || o.material === materiales.logo);
+  /* Dónde da el palo. Cada trozo se mueve entero con su hueso, así que en vez
+     de mover los 30.000 triángulos se lleva el rayo a la pose de reposo de cada
+     hueso y solo se miran los trozos por los que pasa. */
+  const dianas = new Map(); // hueso → { esfera, tri: [x, y, z × 3 …] }
+  for (const o of mallas.filter(o => o.material === materiales.papel || o.material === materiales.logo)) {
+    const pos = o.geometry.attributes.position, idx = o.geometry.index, sk = o.geometry.attributes.skinIndex, v = V();
+    for (let i = 0; i < idx.count; i += 3) {
+      const h = sk.getX(idx.getX(i));
+      if (!dianas.has(h)) dianas.set(h, { tri: [] });
+      for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, idx.getX(i + k)).applyMatrix4(marcas.uReposo.value); dianas.get(h).tri.push(v.x, v.y, v.z); }
+    }
+  }
+  for (const d of dianas.values()) { d.tri = new Float32Array(d.tri); d.esfera = new THREE.Box3().setFromArray(d.tri).getBoundingSphere(new THREE.Sphere()); }
+  function buscarImpacto(rayo) {
+    const m = new THREE.Matrix4(), inv = new THREE.Matrix4(), r = new THREE.Ray(), a = V(), b = V(), c = V(), q = V();
+    let mejor = null, lejos = Infinity;
+    for (const [hueso, d] of dianas) {
+      m.multiplyMatrices(deHueso(hueso), reposoInv);
+      r.copy(rayo).applyMatrix4(inv.copy(m).invert());
+      if (!r.intersectsSphere(d.esfera)) continue;
+      for (let i = 0; i < d.tri.length; i += 9) {
+        if (!r.intersectTriangle(a.fromArray(d.tri, i), b.fromArray(d.tri, i + 3), c.fromArray(d.tri, i + 6), false, q)) continue;
+        q.applyMatrix4(m);
+        const l = q.distanceToSquared(rayo.origin);
+        if (l < lejos) { lejos = l; mejor = { point: q.clone(), hueso }; }
+      }
+    }
+    return mejor;
+  }
 
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = V(), vb = V(), vc = V();
   // Coloca un hueso: giro (eje y ángulo) y desplazamiento, ambos en ejes del modelo
@@ -414,7 +457,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
       c.position.copy(p).addScaledVector(lado, Math.cos(a) * r * e).addScaledVector(alto, Math.sin(a) * r * e).addScaledVector(haciaFuera, az(0.005, 0.035) * e);
       c.rotation.set(az(0, 6), az(0, 6), az(0, 6));
       c.scale.setScalar(e * az(0.75, 1));
-      c.frustumCulled = false; c.castShadow = c.receiveShadow = true;
+      c.frustumCulled = false; c.castShadow = c.receiveShadow = true; c.customDepthMaterial = sombraRigida;
       escena.add(c); c.updateMatrixWorld();
       piel.skeleton.bones[hueso].attach(c);
       c.userData.tono = tono;
@@ -465,7 +508,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   });
   const texPalo = new THREE.CanvasTexture(lona);
   texPalo.colorSpace = THREE.SRGBColorSpace; texPalo.anisotropy = 4;
-  materiales.palo = fisico({ map: texPalo, bumpMap: texPalo, bumpScale: 1.5, roughness: 0.55, transparent: true });
+  materiales.palo = fisico({ map: texPalo, bumpMap: texPalo, bumpScale: 1.5, roughness: 0.55, transparent: true, side: THREE.FrontSide });
   const geoPalo = new THREE.CapsuleGeometry(0.078, LARGO_PALO, 8, 20).translate(0, LARGO_PALO / 2, 0);
   { // más grueso en la punta que en la mano
     const p = geoPalo.attributes.position, uv = geoPalo.attributes.uv; // la veta, repartida a lo largo
@@ -474,7 +517,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   }
   const palo = grupo(efectos); // el origen es la mano; la punta queda en +Y
   palo.add(new THREE.Mesh(geoPalo, materiales.palo));
-  palo.children[0].castShadow = true;
+  palo.children[0].castShadow = true; palo.children[0].customDepthMaterial = sombraRigida;
   palo.visible = false;
   // Estela: el mismo palo un instante antes, cada vez más tenue
   const estela = [0.30, 0.20, 0.13, 0.08, 0.04].map((fuerza, i) => {
@@ -545,6 +588,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   function colocar() {
     if (W !== innerWidth || H !== innerHeight) {
       W = innerWidth; H = innerHeight;
+      renderer.setPixelRatio(nitidez());
       renderer.setSize(W, H, false);
       camara.aspect = W / H;
       camara.updateProjectionMatrix();
@@ -566,6 +610,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
 
   /* ---------- Bucle ---------- */
   let vivo = true, rota = false, pausa = 0, tRota = 0, golpes = 0, reloj = 0, antes = performance.now(), resto = 0;
+  const ritmo = [];
   const X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 
   function fisica(dt) {
@@ -609,6 +654,11 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   function bucle(ahora) {
     if (!vivo) return;
     requestAnimationFrame(bucle);
+    // En reposo se mira si el equipo llega a 50 fps; si no, se baja un poco la nitidez (dos veces como mucho)
+    if (!golpes && calidad > 0.6 && ahora > antes) {
+      ritmo.push(ahora - antes);
+      if (ritmo.length === 40) { if (ritmo.sort((a, b) => a - b)[20] > 20) { calidad *= 0.8; W = 0; } ritmo.length = 0; }
+    }
     let dt = Math.min((ahora - antes) / 1000, 0.05);
     antes = ahora;
     if (pausa > 0) { pausa -= dt; dt *= 0.06; } // el instante del golpe, casi parado
@@ -643,9 +693,8 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     if (!conRaton) { const e = modelo.localToWorld(V(az(-0.4, 0.6), az(-0.3, 0.25), 0.5)).project(camara); x = (e.x + 1) / 2 * innerWidth; y = (1 - e.y) / 2 * innerHeight; }
     const apunta = (px, py) => {
       rayo.setFromCamera(new THREE.Vector2((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2), camara);
-      return rayo.intersectObjects(golpeables, false)[0];
+      return buscarImpacto(rayo.ray);
     };
-    golpeables.forEach(o => { o.boundingSphere = null; });
     let da = apunta(x, y);
     if (!da) { // fuera de la silueta: se acerca hacia la barriga hasta tocar al burro
       const c = modelo.localToWorld(V(0.1, -0.05, 0)).project(camara), cx = (c.x + 1) / 2 * innerWidth, cy = (1 - c.y) / 2 * innerHeight;
@@ -658,13 +707,28 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
     lanzarPalo(p, () => { const db = apunta(sx, sy) || da; impacto(db, db ? db.point : p, numero); });
   }
 
+  // La escena entera tiembla: lado del golpe primero, y se apaga enseguida
+  function temblar(lado, f, numero) {
+    const px_ = 13 * f, pasos = [0, 1, -0.75, 0.55, -0.4, 0.25, -0.12, 0];
+    capa.querySelector('.bienvenida__contenido')?.animate(pasos.map((k, i) => ({ transform: `translate(${(k * lado * px_).toFixed(1)}px, ${(i % 2 ? k * px_ * 0.55 : -k * px_ * 0.3).toFixed(1)}px)` })), { duration: 380 + numero * 60, easing: 'linear' });
+    navigator.vibrate?.(30 + numero * 25);
+  }
+
   // El golpe en sí: grieta, boca por la que sale el relleno, sacudida y salpicadura
   function impacto(da, p, numero) {
     if (rota) return;
     golpes = numero;
+    if (numero >= golpesTotal && !reducido) { // el último no empuja: la parte ahí mismo
+      const boca = efectos.worldToLocal(p.clone());
+      pausa = 0.05;
+      m.acerca.x += 0.07;
+      temblar(p.x < raiz.position.x ? 1 : -1, 1.6, numero);
+      romper(boca);
+      return;
+    }
 
     // Del punto tocado a la pose de reposo, deshaciendo el movimiento de su hueso: ahí nace la grieta
-    const hueso = da ? da.object.geometry.attributes.skinIndex.getX(da.face.a) : 0;
+    const hueso = da ? da.hueso : 0;
     const aReposo = da ? marcas.uReposo.value.clone().multiply(deHueso(hueso).invert()) : modelo.matrixWorld.clone().invert();
     const local = p.clone().applyMatrix4(aReposo);
     const mira = rayo.ray.direction.clone().transformDirection(aReposo);
@@ -702,10 +766,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
       m.orejas.v -= lado * 15;
       m.cola.v += lado * 13;
       m.acerca.x += 0.045 * f;
-      // La escena entera tiembla: lado del golpe primero, y se apaga enseguida
-      const px_ = 13 * f, pasos = [0, 1, -0.75, 0.55, -0.4, 0.25, -0.12, 0];
-      capa.querySelector('.bienvenida__contenido')?.animate(pasos.map((k, i) => ({ transform: `translate(${(k * lado * px_).toFixed(1)}px, ${(i % 2 ? k * px_ * 0.55 : -k * px_ * 0.3).toFixed(1)}px)` })), { duration: 380 + numero * 60, easing: 'linear' });
-      navigator.vibrate?.(30 + numero * 25);
+      temblar(lado, f, numero);
       // Salpicadura: papelillos, flecos arrancados y polvo que saltan del punto golpeado
       const boca = efectos.worldToLocal(p.clone());
       levantarPolvo(boca, 0.8 + f * 0.35);
@@ -724,12 +785,13 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   }
 
   /* ---------- Rotura ---------- */
-  function romper() {
+  function romper(desde) { // desde: punto del golpe; los trozos salen despedidos de ahí
     if (rota) return;
     if (viaje && !viaje.dado) { viaje.dado = true; viaje.impacto(); }
+    if (rota) return; // el propio impacto ya la ha partido
     porLasGrietas(estrecho ? 170 : 330, 5.2);
     if (caramelos) for (const b of bocas) b.asoman.splice(0).forEach(c => soltar(c, V(az(-3, 3), az(1.5, 5), az(0.5, 2))));
-    rota = true;
+    rota = true; calidad *= 0.78; W = 0; // con todo volando no se nota, y la explosión no pierde fotogramas
     // El lienzo pasa al body: el confeti sigue cayendo sobre la tienda cuando la capa se funde
     lienzo.classList.add('pinata3d--fuera');
     document.body.append(lienzo);
@@ -738,8 +800,8 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
       if (!/^(frag_|oreja|cola|medallon)/.test(nombre)) continue;
       h.libre = true;
       efectos.attach(h.o);
-      const d = h.o.position.clone().sub(centro);
-      const v = d.clone().normalize().multiplyScalar(az(3.6, 6.6)).add(V(az(-0.6, 0.6), az(1.6, 3.6), az(0.2, 1.4)));
+      const d = h.o.position.clone().sub(desde || centro);
+      const v = d.clone().normalize().multiplyScalar(az(3, 5) + 3.5 * Math.exp(-d.lengthSq() / 0.6)).add(V(az(-0.6, 0.6), az(1.6, 3.6), az(0.2, 1.4)));
       sueltos.push({ o: h.o, v, eje: V(az(-1, 1), az(-1, 1), az(-1, 1)).normalize(), w: az(2, 7) });
     }
     if (caramelos) for (let i = 0; i < 44; i++) {
@@ -750,7 +812,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
       const a = az(0, Math.PI * 2), f = az(2, 9);
       confeti.emitir(centro.clone(), V(Math.cos(a) * f * 1.25, Math.sin(a) * f + 3.2, az(-1, 2)), { vida: az(2.4, 4), tam: az(0.8, 1.7), gravedad: 4.6, freno: 1.7 });
     }
-    levantarPolvo(centro, 2.6);
+    levantarPolvo(desde || centro, 2.6);
     for (let i = 0; i < 110; i++) { const a = az(0, Math.PI * 2), f = az(2, 8); flecos.emitir(centro.clone(), V(Math.cos(a) * f, Math.sin(a) * f + 2.5, az(-1, 2.5)), { vida: az(2, 3.4), tam: az(0.8, 1.4), gravedad: 5, freno: 1.8 }); }
     m.z.v += az(-1.4, 1.4); // la cuerda, ya sin peso, se queda bailando
   }
@@ -781,6 +843,7 @@ export async function iniciar({ capa, boton, reducido, golpesTotal }) {
   renderer.render(escena, camara);
   ensayo.removeFromParent();
   palo.visible = false; palo.scale.setScalar(1);
+  rayo.setFromCamera(new THREE.Vector2(0, 0.1), camara); buscarImpacto(rayo.ray); // en caliente para el primer golpe
   requestAnimationFrame(t => { antes = t; bucle(t); });
   return { golpe, romper, parar, retardo: reducido ? 0 : GOLPEA * 1000, get rota() { return rota; } };
 }
