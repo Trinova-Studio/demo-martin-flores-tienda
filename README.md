@@ -19,7 +19,7 @@ Es una demo navegable (no un mockup): se puede buscar, filtrar, añadir al carri
 
 | Archivo | Qué tiene |
 |---|---|
-| `index.html` | Bienvenida con piñata 3D, portada con buscador, seis secciones, selección de productos, Reyes y cabalgatas, nosotros y reseñas de Google, «Visítanos en Triana» con mapa ilustrado, horario y contacto. |
+| `index.html` | Bienvenida con piñata 3D, portada con buscador, seis secciones, selección de productos, Reyes y cabalgatas, nosotros y reseñas de Google, «Visítanos en Triana» con foto aérea y rutas a pie, horario y contacto. |
 | `categoria.html` | Listado con secciones (chips), buscador, precio máximo, solo disponibles, solo ofertas, orden y «ver más». La URL guarda la sección y la búsqueda (`?c=disfraces&q=rey`). |
 | `producto.html?id=…` | Foto grande, precio, stock, tallas (disfraces), cantidad, añadir al carrito, «Consultar por WhatsApp» con el nombre del artículo, ventajas, descripción, valoraciones y relacionados. |
 | `carrito.html` | Checkout en 3 pasos: carrito → datos → confirmación. Recogida en tienda o envío, barra de envío gratis, validación de formularios y pedido alternativo por WhatsApp. |
@@ -67,9 +67,9 @@ assets/js/inicio.js · categoria.js · producto.js · carrito.js · contacto.js 
 supabase/esquema.sql        tablas y reglas de seguridad (pegar en el SQL Editor)
 supabase/LEEME.md           pasos para conectar Supabase y Google
 assets/js/confeti3d.js · mapa.js   confeti de la piñata y mapa de Triana
-assets/modelos/            pinata.glb (medallon.webp solo se usa al generar imágenes)
+assets/modelos/            pinata.glb y su papel (papel.webp, papel-relieve.webp). medallon.webp solo se usa para calcar el logo
 assets/img/                portada, iconos 3D, favicon e imagen de reserva (azulejo.svg y banderines.svg, sin uso)
-scripts/generar_productos.py · pinata_blender.py · iconos_blender.py · portada_blender.py
+scripts/generar_productos.py · papel_textura.py · logo_contornos.py · pinata_blender.py · iconos_blender.py · portada_blender.py
 ```
 
 ## Identidad visual (5.º rediseño, 2026-12-22)
@@ -84,24 +84,26 @@ Sobria y con un solo gesto: la fiesta la ponen los objetos 3D y las fotos, no lo
 |---|---|
 | Blanco `#FFFFFF` / Niebla `#F6F6F7` | Fondos |
 | Tinta `#1C1E26` | Texto, pie, WhatsApp y botones secundarios |
-| Rojo `#C8102E` | Único color de marca (el del rótulo): botón principal, ofertas, contador, calle Pureza en el mapa |
+| Rojo `#C8102E` | Único color de marca (el del rótulo): botón principal, ofertas, contador, ruta en el mapa |
 | Verde, ámbar | Solo confirmaciones y estrellas de valoración |
 
-**Microinteracciones**: «Añadir al carrito» se encoge hasta un círculo con el check y vuelve; el contador salta; el menú móvil se abre en círculo desde el botón; la calle Pureza se dibuja al llegar al mapa. Con «reducir movimiento», no se anima nada.
+**Microinteracciones**: «Añadir al carrito» se encoge hasta un círculo con el check y vuelve; el contador salta; el menú móvil se abre en círculo desde el botón; la ruta se traza al llegar al mapa. Con «reducir movimiento», no se anima nada.
 
-**Mapa** (`assets/js/mapa.js`): SVG propio con el trazado de las calles de OpenStreetMap (hay que mantener la atribución). El pin abre la dirección y el horario.
+**Mapa** (`assets/js/mapa.js`): foto aérea real del PNOA (Instituto Geográfico Nacional, CC BY 4.0 scne.es) guardada en `assets/img/mapa-triana*.webp`, sin cookies ni servicios de terceros. Encima, calles y tres rutas a pie reales (puente de Triana, metro Plaza de Cuba y parking del Mercado) con datos de OpenStreetMap. Se elige desde dónde se viene, se arrastra y se amplía. **Hay que mantener los dos créditos.**
 
 ## Bienvenida con piñata 3D (solo en la portada, una vez por sesión)
 
-- `scripts/pinata_blender.py` modela el burro en Blender: 22 trozos, huesos (cabeza, orejas, cola y uno por trozo; el lazo y el medallón del modelo se ocultan en la bienvenida) y los puntos de cada grieta. Sale `assets/modelos/pinata.glb`, comprimido con cuantización.
+- `scripts/pinata_blender.py` modela el burro en Blender: 22 trozos, huesos (cabeza, orejas, cola, escarapela y uno por trozo) y los puntos de cada grieta. Sale `assets/modelos/pinata.glb`, comprimido con cuantización.
+- **Materiales reales:** el burro lleva flecos de papel de seda (cortes, arrugas y relieve en `papel*.webp`, que genera `scripts/papel_textura.py`), oro en crin y pezuñas y ojos de cristal. El logo es una escarapela en relieve: las letras se calcan del original con `scripts/logo_contornos.py` y se levantan en el modelo. En modo `FOTO`, `pinata_blender.py` modela cada tira de papel una a una; con ese burro se hacen los iconos y la portada. La luz de estudio es la misma en todas las imágenes (función `estudio` de `iconos_blender.py`).
+- **Golpe:** el palo coge impulso, la imagen se congela un instante al dar (`PAUSA`), el cuerpo se abolla, todo tiembla y saltan polvo, flecos y caramelos; cada golpe es más fuerte. Con movimiento reducido no hay nada de esto.
 - `assets/js/pinata.js`: capa, diálogo accesible (foco atrapado, Escape, «Saltar»), **3 golpes** (`GOLPES`), sonido opcional y cierre.
-- `assets/js/pinata3d.js` (Three.js 0.170 desde jsDelivr): carga el GLB, muelles amortiguados con paso fijo, cuerda, grietas y rotura. **Las grietas nacen donde se hace clic**: el sombreador las dibuja sobre la pose de reposo, y los trozos cercanos se separan.
+- `assets/js/pinata3d.js` (Three.js 0.170 desde jsDelivr): carga el GLB, muelles amortiguados con paso fijo, cuerda, grietas y rotura. **Las grietas nacen donde se hace clic**: el sombreador las dibuja sobre la pose de reposo, y los trozos cercanos se separan. Por las grietas se ve el **relleno** (confeti y caramelos), que va cayendo hasta que se rompe. El **palo** solo aparece al golpear: entra girando, da en el punto del clic (0,2 s) y se va.
 - `assets/js/confeti3d.js`: papelillos en un solo `InstancedMesh`; saltan del punto golpeado y de las grietas abiertas, hacia fuera.
-- Sin WebGL, sin internet o abriendo `index.html` con doble clic, sale una imagen de la misma piñata con grietas dibujadas y la misma mecánica. **Para verla en 3D hace falta servidor local o la web publicada.**
+- Sin WebGL, sin internet o abriendo `index.html` con doble clic, sale una imagen de la misma piñata con grietas dibujadas, palo, confeti que cae y la misma mecánica. **Para verla en 3D hace falta servidor local o la web publicada.**
 
 Regenerar los modelos e imágenes: las órdenes están al principio de `scripts/pinata_blender.py`, `iconos_blender.py` y `portada_blender.py`.
 
-**Reseñas en carrusel infinito** (`inicio.js` + CSS): la lista real con 5 estrellas amarillas por reseña; el JS añade copias ocultas (`aria-hidden` + `inert`) y la pista se mueve `translateX(-50%)` en bucle. Se para al pasar el ratón, con el foco dentro y con el botón «Pausar». Con «reducir movimiento», sin bucle: scroll lateral con las 3 reseñas.
+**Reseñas en carrusel infinito** (`inicio.js` + CSS): la lista real con 5 estrellas amarillas por reseña; el JS añade copias (`aria-hidden` y sin foco, pero con los enlaces activos: con `inert` no respondían al clic) y la pista se mueve `translateX(-50%)` en bucle. Se para al pasar el ratón, con el foco dentro y con el botón «Pausar». Con «reducir movimiento», sin bucle: scroll lateral con las 3 reseñas.
 
 ## Para pasarla a web real
 
