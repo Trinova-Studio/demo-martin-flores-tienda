@@ -711,9 +711,10 @@ dialog.modal, .menu, .filtros, .bienvenida { overscroll-behavior: contain; }
 .pinata__reserva { position: relative; display: block; transform-origin: 50% -60%; }
 .pinata__foto { position: relative; width: 100%; height: auto; }
 .pinata__cuerda { position: absolute; left: 55.5%; bottom: 99.5%; width: 3.4%; height: 100vh; transform: translateX(-50%); background: url("../img/cuerda.webp") 50% 100% / 100% auto repeat-y; }
-.pinata__reserva svg { position: absolute; inset: 0; }
-.pinata__raja { fill: none; stroke: #5A3417; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
-.pinata__raja.visible { opacity: 1; }
+.pinata__roto { position: absolute; inset: 0; -webkit-mask: url("../img/pinata.webp") 0 0 / 100% auto no-repeat; mask: url("../img/pinata.webp") 0 0 / 100% auto no-repeat; } /* las grietas no se salen del burro */
+.pinata__grieta { position: absolute; width: 84.7%; aspect-ratio: 1; margin: -42.35% 0 0 -42.35%; background: center / contain no-repeat; transition: transform .16s cubic-bezier(.2, .9, .3, 1); }
+.pinata__trozo { position: fixed; z-index: calc(var(--z-bienvenida) + 1); pointer-events: none; will-change: transform; }
+.pinata__trozo img { width: 100%; height: auto; }
 /* Palo de la reserva sin 3D: la punta está en el punto golpeado y gira desde la mano */
 .palo { position: fixed; z-index: calc(var(--z-bienvenida) + 1); width: 16px; height: 300px; margin: -14px 0 0 -8px; border-radius: 8px; transform-origin: 50% 100%; pointer-events: none; background: linear-gradient(90deg, #E3B676, #B98345); }
 /* La imagen se ve desde el primer momento; el 3D aparece encima y la releva */

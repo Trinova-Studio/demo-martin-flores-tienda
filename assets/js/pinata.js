@@ -6,7 +6,7 @@
    - La piñata es 3D (pinata3d.js + el modelo de Blender). Mientras se
      prepara se ve ya la imagen del burrito, y el 3D la sustituye en el
      sitio en cuanto está listo. Si no hay WebGL o falla la carga, se queda
-     la imagen, con grietas dibujadas y la misma lógica.
+     la imagen, con las mismas grietas ya renderizadas y la misma lógica.
    - Los golpes responden siempre al momento. Si el 3D aún no está, se dan
      sobre la imagen; cuando llega, entra con esas grietas ya hechas, en
      cuanto la imagen deja de balancearse.
@@ -60,7 +60,7 @@
   }
   capa.classList.add('bienvenida--cargando');
   import(new URL('pinata3d.js', document.currentScript.src).href)
-    .then(mod => mod.iniciar({ capa, boton, reducido, golpesTotal: GOLPES, abandonada: () => cerrada || golpes >= GOLPES, ocupada: () => performance.now() < quieta }))
+    .then(mod => mod.iniciar({ capa, boton, reducido, golpesTotal: GOLPES, alPerder: volverALaImagen, abandonada: () => cerrada || golpes >= GOLPES, ocupada: () => performance.now() < quieta }))
     .then(m => {
       if (!m) return; // ya no hace falta: se ha roto la imagen o se ha saltado
       if (cerrada || golpes >= GOLPES) { m.parar(); return; }
@@ -123,16 +123,38 @@
     papelillos(p.x, p.y + 6, 2, 1.2);
     setTimeout(goteo, 260, p);
   }
-  function golpeImagen(p, caja, golpes) {
-    // Las grietas dibujadas se reparten entre los golpes que haya
-    const rajas = capa.querySelectorAll('.pinata__raja');
-    // …y nacen donde se ha dado el primer golpe (el dibujo está centrado en 205,190 de 400)
-    if (golpes === 1) {
-      const lim = v => Math.max(0.3, Math.min(0.7, v));
-      const dx = lim((p.x - caja.left) / caja.width) * 400 - 205, dy = lim((p.y - caja.top) / caja.height) * 400 - 190;
-      rajas.forEach(r => r.setAttribute('transform', `translate(${dx.toFixed(0)} ${dy.toFixed(0)})`));
+  /* Las grietas de la imagen son las mismas del 3D, ya renderizadas: mismo
+     trazado, mismo sitio y mismo tamaño, así el relevo no se nota. */
+  const roto = capa.querySelector('.pinata__roto'), GRIETA = new URL('../img/', document.currentScript.src);
+  function agrietarImagen(p, numero) {
+    if (numero >= GOLPES) return; // el último la parte
+    const caja = boton.getBoundingClientRect(), el = document.createElement('i'), lim = v => Math.max(12, Math.min(88, v * 100));
+    [...roto.children].forEach(x => { x.style.transform = 'scale(1.22)'; }); // las anteriores crecen
+    el.className = 'pinata__grieta';
+    el.style.cssText = `left:${lim((p.x - caja.left) / caja.width)}%;top:${lim((p.y - caja.top) / caja.height)}%;background-image:url("${GRIETA.href}grieta-${numero}.webp");transform:scale(.25)`;
+    roto.append(el); el.getBoundingClientRect(); // que arranque pequeña
+    el.style.transform = 'scale(1)';
+  }
+  function volverALaImagen() {
+    motor = null; capa.classList.remove('bienvenida--3d');
+    roto.replaceChildren(); dados.forEach((p, i) => agrietarImagen(p, i + 1));
+  }
+  // Al romperse, el burro de la imagen sale en pedazos desde el golpe
+  function partirImagen(p) {
+    const caja = foto.getBoundingClientRect(), cx = p.x - caja.left, cy = p.y - caja.top, N = 11, R = caja.width * 1.5, giro = Math.random();
+    for (let i = 0; i < N * 2; i++) { // dos anillos: los de dentro y los de fuera
+      const dentro = i < N, a0 = (i % N + giro) / N * 6.2832, a1 = a0 + 6.2832 / N, r = caja.width * 0.24, pt = (a, l) => `${(cx + Math.cos(a) * l).toFixed(1)}px ${(cy + Math.sin(a) * l).toFixed(1)}px`;
+      const el = document.createElement('span'), am = (a0 + a1) / 2, m = dentro ? r * 0.6 : r * 1.7, ox = cx + Math.cos(am) * m, oy = cy + Math.sin(am) * m;
+      el.className = 'pinata__trozo';
+      el.style.cssText = `left:${caja.left}px;top:${caja.top}px;width:${caja.width}px;height:${caja.height}px;transform-origin:${ox}px ${oy}px;clip-path:polygon(${dentro ? pt(a0, 0) : pt(a0, r) + ',' + pt(a1, r)},${pt(a1, dentro ? r : R)},${pt(a0, dentro ? r : R)})`;
+      el.append(foto.cloneNode());
+      document.body.append(el);
+      const f = caja.width * (0.35 + Math.random() * 0.5), x = Math.cos(am) * f, y = Math.sin(am) * f - 70, g = (Math.random() - 0.5) * 420;
+      el.animate([{ transform: 'none', easing: 'cubic-bezier(.1, .7, .5, 1)' }, { transform: `translate(${x}px, ${y}px) rotate(${g * 0.4}deg)`, offset: 0.35, easing: 'cubic-bezier(.5, 0, .9, .6)' }, { transform: `translate(${x * 1.7}px, ${y + innerHeight}px) rotate(${g}deg)` }], { duration: 1300 + Math.random() * 400, fill: 'forwards' }).onfinish = () => el.remove();
     }
-    rajas.forEach((r, i) => { if (i < Math.ceil(rajas.length * golpes / GOLPES)) r.classList.add('visible'); });
+  }
+  function golpeImagen(p, caja, golpes) {
+    agrietarImagen(p, golpes);
     if (reducido) return;
     const a = (p.x < caja.left + caja.width / 2 ? -1 : 1) * (12 + golpes * 4);
     foto.parentElement.animate([0, a, -a * 0.6, a * 0.35, -a * 0.15, 0].map(g => ({ transform: `rotate(${g}deg)` })), { duration: BALANCEO, easing: 'ease-in-out', composite: 'add' });
@@ -250,6 +272,7 @@
     if (motor) motor.romper();
     else {
       const c = boton.getBoundingClientRect();
+      partirImagen(dados[dados.length - 1]);
       foto.parentElement.style.visibility = 'hidden';
       papelillos(c.left + c.width / 2, c.top + c.height / 2, 90, 16);
     }

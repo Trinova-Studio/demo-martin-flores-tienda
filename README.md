@@ -63,7 +63,7 @@ assets/js/productos.js     datos generados (no editar a mano)
 assets/js/config.js         URL y clave publicable de Supabase (vacío = sin cuentas)
 assets/js/cuentas.js        cuentas: botón, ventana de acceso, sesión, carrito, favoritos, pedidos
 assets/js/cuenta.js · panel.js   páginas Mi cuenta y Panel de la tienda
-assets/js/inicio.js · categoria.js · producto.js · carrito.js · contacto.js · pinata.js · pinata3d.js
+assets/js/inicio.js · categoria.js · producto.js · carrito.js · contacto.js · pinata.js · pinata3d.js · grietas3d.js
 supabase/esquema.sql        tablas y reglas de seguridad (pegar en el SQL Editor)
 supabase/LEEME.md           pasos para conectar Supabase y Google
 assets/js/confeti3d.js · mapa.js   confeti de la piñata y mapa de Triana
@@ -94,14 +94,17 @@ Sobria y con un solo gesto: la fiesta la ponen los objetos 3D y las fotos, no lo
 ## Bienvenida con piñata 3D (solo en la portada, una vez por sesión)
 
 - `scripts/pinata_blender.py` modela el burro en Blender: 22 trozos, huesos (cabeza, orejas, cola, escarapela y uno por trozo) y los puntos de cada grieta. Sale `assets/modelos/pinata.glb`, comprimido con cuantización.
-- **Materiales reales:** el burro lleva flecos de papel de seda (cortes, arrugas y relieve en `papel*.webp`, que genera `scripts/papel_textura.py`), oro en crin y pezuñas y ojos de cristal. El logo es una escarapela en relieve: las letras se calcan del original con `scripts/logo_contornos.py` y se levantan en el modelo. En modo `FOTO`, `pinata_blender.py` modela cada tira de papel una a una; con ese burro se hacen los iconos y la portada. La luz de estudio es la misma en todas las imágenes (función `estudio` de `iconos_blender.py`).
+- **Materiales reales:** el burro lleva flecos de papel de seda (cortes, arrugas y relieve en `papel*.webp`, que genera `scripts/papel_textura.py`), oro en crin y pezuñas y ojos de cristal. El logo es una escarapela en relieve: las letras se calcan del original con `scripts/logo_contornos.py` y se levantan en el modelo. En modo `FOTO`, `pinata_blender.py` modela cada tira de papel una a una; con ese burro se hacen los iconos y la portada. La luz de estudio es la misma en todas las imágenes (función `estudio` de `iconos_blender.py`): desde el 2026-12-24, las tres luces y los ajustes de la plantilla 3D de Trinova. El revelado es Khronos PBR Neutral y no el AgX de la plantilla, que apagaba el rojo y el azul de la marca.
 - **Golpe:** el palo coge impulso, la imagen se congela un instante al dar (`PAUSA`), el cuerpo se abolla, todo tiembla y saltan polvo, flecos y caramelos; cada golpe es más fuerte. Con movimiento reducido no hay nada de esto.
 - `assets/js/pinata.js`: capa, diálogo accesible (foco atrapado, Escape, «Saltar»), **3 golpes** (`GOLPES`), sonido opcional y cierre.
-- `assets/js/pinata3d.js` (Three.js 0.170 desde jsDelivr): carga el GLB, muelles amortiguados con paso fijo, cuerda, grietas y rotura. **Las grietas nacen donde se hace clic**: el sombreador las dibuja sobre la pose de reposo, y los trozos cercanos se separan. Por las grietas se ve el **relleno** (confeti y caramelos), que va cayendo hasta que se rompe. El **palo** solo aparece al golpear: entra girando, da en el punto del clic (0,2 s) y se va.
+- `assets/js/pinata3d.js` (Three.js 0.170 desde jsDelivr): carga el GLB, muelles amortiguados con paso fijo, cuerda, grietas y rotura. **Las grietas nacen donde se hace clic** y son huecos de verdad: ver `grietas3d.js`. Los trozos cercanos se separan. Por las grietas se ve el **relleno** (confeti y caramelos), que va cayendo hasta que se rompe. El **palo** solo aparece al golpear: entra girando, da en el punto del clic (0,2 s) y se va.
+- `assets/js/grietas3d.js`: un único trazado por golpe da el recorte del papel (una textura que lee el sombreador) y la malla del hueco (cartón rasgado, paredes y fondo con relleno), apoyada en el relieve real del burro. Se calcula en JavaScript, no en la gráfica, para que salga igual en todos los móviles. La abolladura se aplica también al material de sombra: sin eso, la zona golpeada sale a rayas.
 - `assets/js/confeti3d.js`: papelillos en un solo `InstancedMesh`; saltan del punto golpeado y de las grietas abiertas, hacia fuera.
-- Sin WebGL, sin internet o abriendo `index.html` con doble clic, sale una imagen de la misma piñata con grietas dibujadas, palo, confeti que cae y la misma mecánica. **Para verla en 3D hace falta servidor local o la web publicada.**
+- Sin WebGL, sin internet o abriendo `index.html` con doble clic, sale una imagen de la misma piñata con las mismas grietas ya renderizadas (`grieta-1.webp` y `grieta-2.webp`), palo, confeti que cae y la misma mecánica. **Para verla en 3D hace falta servidor local o la web publicada.**
 
 Regenerar los modelos e imágenes: las órdenes están al principio de `scripts/pinata_blender.py`, `iconos_blender.py` y `portada_blender.py`. Después de exportar el GLB, pasarle siempre `scripts/aligerar_glb.py` (un 23 % menos de descarga, misma forma).
+
+**Si cambia el trazado de las grietas o la luz del 3D**, hay que volver a capturar `pinata.webp` y `grieta-*.webp`: abrir `scripts/captura_grietas.html` con el servidor local (deja las dos grietas listas para guardar).
 
 **Carga:** la imagen del burro se ve desde el principio y el 3D la releva al estar listo. `index.html` pide todos los archivos del 3D a la vez; los sombreadores se preparan de 3 en 3 (`A_LA_VEZ`) y todo se dibuja una vez antes de enseñarlo, para que el primer golpe no se congele. Un golpe dado antes de tiempo se da al momento sobre la imagen, y el 3D entra después con esa grieta ya hecha. Los datos del GLB se pasan a decimales al cargar (`aDecimales`): sin eso, Windows se para casi un segundo. El sonido final (cañón de confeti) se calcula en `pinata.js`, sin archivos.
 

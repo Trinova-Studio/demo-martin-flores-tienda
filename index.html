@@ -52,7 +52,7 @@
        Capa a pantalla completa que tapa la portada hasta que se rompe la piñata
        (3 golpes) o se pulsa «Saltar». Sale una vez por sesión (sessionStorage).
        3D: assets/js/pinata3d.js + assets/modelos/pinata.glb (hecho en Blender).
-       Si no hay WebGL se queda la imagen .pinata__foto con las grietas SVG.
+       Si no hay WebGL se queda la imagen .pinata__foto con las grietas ya renderizadas (grieta-1 y grieta-2.webp).
        Empieza oculta: el script de justo debajo la enseña antes de pintar la
        página, así no hay parpadeo. Sin JavaScript, la web se ve normal. -->
   <div class="bienvenida" id="bienvenida" role="dialog" aria-modal="true" aria-labelledby="bienvenida-titulo" aria-describedby="bienvenida-texto" hidden>
@@ -61,8 +61,8 @@
         <button class="pinata__boton" type="button" aria-label="Golpear la piñata. Quedan 3 golpes">
           <span class="pinata__reserva">
             <i class="pinata__cuerda"></i>
-            <img class="pinata__foto" src="assets/img/pinata.webp" alt="" width="596" height="595" fetchpriority="high">
-            <svg viewBox="0 0 400 400" aria-hidden="true" focusable="false"><path class="pinata__raja" d="M205 190l-22 26 14 18-26 34"/><path class="pinata__raja" d="M205 190l34 14 10 30 30 12"/><path class="pinata__raja" d="M205 190l-40-16-22 14-34-10"/><path class="pinata__raja" d="M205 190l12-34 26-10 6-26"/><path class="pinata__raja" d="M239 204l-14 40 22 30-8 34"/></svg>
+            <img class="pinata__foto" src="assets/img/pinata.webp" alt="" width="1032" height="1030" fetchpriority="high">
+            <span class="pinata__roto"></span>
           </span>
         </button>
       </div>
@@ -85,8 +85,9 @@
         // Todo lo del 3D se pide ya y a la vez, sin esperar a que cada archivo descubra el siguiente
         const three = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
         const pide = (rel, href, como) => { const l = document.createElement('link'); l.rel = rel; if (como) l.as = como; l.crossOrigin = 'anonymous'; l.href = href; document.head.append(l); };
-        ['assets/js/pinata3d.js', 'assets/js/confeti3d.js', three + 'build/three.module.min.js', three + 'examples/jsm/loaders/GLTFLoader.js', three + 'examples/jsm/utils/BufferGeometryUtils.js'].forEach(u => pide('modulepreload', u));
+        ['assets/js/pinata3d.js', 'assets/js/confeti3d.js', 'assets/js/grietas3d.js', three + 'build/three.module.min.js', three + 'examples/jsm/loaders/GLTFLoader.js', three + 'examples/jsm/utils/BufferGeometryUtils.js'].forEach(u => pide('modulepreload', u));
         pide('preload', 'assets/modelos/pinata.glb', 'fetch');
+        [1, 2].forEach(n => { new Image().src = `assets/img/grieta-${n}.webp`; }); // por si se golpea antes de que llegue el 3D
         ['papel', 'papel-relieve'].forEach(n => pide('preload', `assets/modelos/${n}.webp`, 'image'));
       }
     } catch (e) { /* sin sessionStorage: no se enseña */ }
