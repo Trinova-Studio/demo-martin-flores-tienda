@@ -111,11 +111,14 @@
   function paloImagen(p, caja, llega) { // el palo entra girando, da y se va
     const el = document.createElement('i'), izq = p.x < caja.left + caja.width / 2, s = izq ? 1 : -1;
     el.className = 'palo';
-    el.style.cssText = `left:${p.x}px;top:${p.y}px`;
+    // la mano se coloca para que, con el palo a 56°, la punta caiga justo en el punto golpeado
+    const L = 327, A = 56 * Math.PI / 180;
+    el.style.cssText = `left:${p.x - s * L * Math.sin(A)}px;top:${p.y + L * Math.cos(A) - L}px`;
     document.body.append(el);
-    const g = a => `rotate(${s * a}deg)`;
-    el.animate([{ transform: g(-35), opacity: 0 }, { transform: g(-20), opacity: 1, offset: 0.12 }, { transform: g(-48), opacity: 1, offset: 0.2 }, { transform: g(56), opacity: 1, offset: 0.36, easing: 'ease-out' }, { transform: g(10), opacity: 0 }],
-      { duration: llega / 0.36, easing: 'ease-in' }).onfinish = () => el.remove();
+    const g = (a, x = 0, y = 0) => `translate(${-s * x}px, ${y}px) rotate(${s * a}deg)`, D = 760, T = llega / D;
+    // rebote en tres tiempos, cada uno menor, y la mano se lo lleva
+    el.animate([{ transform: g(-22), opacity: 0 }, { transform: g(-46), opacity: 1, offset: T * 0.45, easing: 'cubic-bezier(.6, 0, 1, .7)' }, { transform: g(56), opacity: 1, offset: T, easing: 'cubic-bezier(.1, .7, .4, 1)' }, { transform: g(24, 14, 8), opacity: 1, offset: T + 0.2, easing: 'ease-in-out' }, { transform: g(33, 18, 14), opacity: 1, offset: T + 0.38, easing: 'ease-in' }, { transform: g(6, 60, 70), opacity: 0 }],
+      { duration: D }).onfinish = () => el.remove();
   }
   // Relleno: papelillos y caramelos que siguen cayendo por la grieta hasta que se rompe
   function goteo(p) {
@@ -166,7 +169,8 @@
     for (let i = 0; i < total; i++) {
       const el = document.createElement('i');
       el.className = 'papelillo';
-      el.style.cssText = `left:${x}px;top:${y}px;background:${COLORES[i % 5]}`;
+      const t = 0.7 + Math.random() * 0.8, [an, al, forma] = [[12, 8, ''], [9, 9, 'border-radius:50%'], [13, 11, 'clip-path:polygon(8% 22%,46% 0,100% 30%,82% 100%,34% 84%,0 62%)'], [5, 22, 'border-radius:3px 9px']][i * 7 % 4]; // rectángulos, redondos, retales y tiras
+      el.style.cssText = `left:${x}px;top:${y}px;width:${an * t}px;height:${al * t}px;${forma};background:linear-gradient(115deg, #fff5, #fff0 45%, #0003) ${COLORES[i % 5]}`;
       document.body.append(el);
       const a = Math.random() * Math.PI * 2, f = fuerza * (8 + Math.random() * 22), g = Math.random() * 720;
       el.animate([

@@ -60,6 +60,7 @@
       <div class="bienvenida__escena">
         <button class="pinata__boton" type="button" aria-label="Golpear la piñata. Quedan 3 golpes">
           <span class="pinata__reserva">
+            <img class="pinata__sombra" src="assets/img/pinata-sombra.webp" alt="" width="640" height="720">
             <i class="pinata__cuerda"></i>
             <img class="pinata__foto" src="assets/img/pinata.webp" alt="" width="1032" height="1030" fetchpriority="high">
             <span class="pinata__roto"></span>
@@ -87,8 +88,8 @@
         const pide = (rel, href, como) => { const l = document.createElement('link'); l.rel = rel; if (como) l.as = como; l.crossOrigin = 'anonymous'; l.href = href; document.head.append(l); };
         ['assets/js/pinata3d.js', 'assets/js/confeti3d.js', 'assets/js/grietas3d.js', three + 'build/three.module.min.js', three + 'examples/jsm/loaders/GLTFLoader.js', three + 'examples/jsm/utils/BufferGeometryUtils.js'].forEach(u => pide('modulepreload', u));
         pide('preload', 'assets/modelos/pinata.glb', 'fetch');
-        [1, 2].forEach(n => { new Image().src = `assets/img/grieta-${n}.webp`; }); // por si se golpea antes de que llegue el 3D
-        ['papel', 'papel-relieve'].forEach(n => pide('preload', `assets/modelos/${n}.webp`, 'image'));
+        ['grieta-1', 'grieta-2', 'palo'].forEach(n => { new Image().src = `assets/img/${n}.webp`; }); // por si se golpea antes de que llegue el 3D
+        ['papel', 'papel-relieve', 'relleno', 'carton', 'palo', 'palo-relieve', 'palo-brillo'].forEach(n => pide('preload', `assets/modelos/${n}.webp`, 'image'));
       }
     } catch (e) { /* sin sessionStorage: no se enseña */ }
   </script>
@@ -110,7 +111,7 @@
           <p class="atajos">Ahora se busca: <a href="categoria.html?c=navidad">Reyes y cabalgatas</a>, <a href="categoria.html?c=disfraces">disfraces</a> y <a href="categoria.html?c=pinatas">piñatas</a>.</p>
         </div>
         <!-- Bodegón 3D propio (scripts/portada_blender.py) -->
-        <img class="hero__foto" src="assets/img/portada.webp" srcset="assets/img/portada-800.webp 800w, assets/img/portada.webp 1570w" sizes="(min-width: 960px) 56vw, 100vw" alt="Un burro de piñata con el logo de Martín Flores, un gorro de fiesta, una corona de Rey Mago, un antifaz y caramelos" width="1570" height="950" fetchpriority="high">
+        <img class="hero__foto" src="assets/img/portada.webp" srcset="assets/img/portada-800.webp 800w, assets/img/portada.webp 1570w, assets/img/portada-1960.webp 1960w" sizes="(min-width: 960px) 56vw, 100vw" alt="Un burro de piñata con el logo de Martín Flores, un gorro de fiesta, una corona de Rey Mago, un antifaz y caramelos" width="1570" height="950" fetchpriority="high">
       </div>
     </section>
 

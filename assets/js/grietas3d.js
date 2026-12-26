@@ -5,8 +5,10 @@
    Del MISMO trazado salen las dos mitades, así que siempre encajan:
      - la forma (pintarForma): una textura con la distancia a la grieta. El
        sombreador del papel la lee y recorta el hueco (GLSL_GRIETA).
-     - la malla (crearRaja): labios de cartón rasgado que se levantan,
-       paredes que bajan y un fondo con el relleno.
+     - la malla (crearRaja): el borde roto por capas, como el papel maché de
+       verdad (seda rasgada, periódico, cartón y su canto ondulado), jirones
+       de fleco que se levantan y cuelgan, paredes que bajan y un fondo con
+       el relleno. La textura es carton.webp (scripts/roto_textura.py).
    Todo se calcula aquí, en JavaScript. Antes lo repetía cada gráfica con
    senos de números enormes, que en los móviles dan resultados distintos.
 
@@ -111,11 +113,12 @@ export const glslGrieta = n => `
   }`;
 
 /* Malla del hueco. rehacer(L) la vuelve a levantar con ese tamaño. */
-const TOPE_V = 6400, TOPE_I = 30000;
+const TOPE_V = 16000, TOPE_I = 66000;
+const FRANJA = (n, t) => 1 - (n + 0.04 + 0.92 * t) / 4; // franja de carton.webp: 0 papel, 1 periódico, 2 kraft, 3 canto
 export function crearRaja() {
   const crea = () => {
     const g = new THREE.BufferGeometry(), pon = (n, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(TOPE_V * k), k).setUsage(THREE.DynamicDrawUsage));
-    pon('position', 3); pon('normal', 3); pon('color', 3); pon('skinIndex', 4); pon('skinWeight', 4);
+    pon('position', 3); pon('normal', 3); pon('color', 3); pon('skinIndex', 4); pon('skinWeight', 4); pon('uv', 2);
     for (let i = 0; i < TOPE_V; i++) g.attributes.skinWeight.array[i * 4] = 1;
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(TOPE_I), 1).setUsage(THREE.DynamicDrawUsage));
     g.setDrawRange(0, 3);
@@ -125,29 +128,63 @@ export function crearRaja() {
   let trazo = null, marco = null, azares = [];
   const cuenta = { c: [0, 0], f: [0, 0] };
 
-  function vertice(g, n, u, v, sube, luz) { // sube: hacia fuera (+) o hacia dentro (−)
+  function vertice(g, n, u, v, sube, luz, s = 0, franja = 2, t = 0.5, tinte) { // sube: hacia fuera (+) o hacia dentro (−); s, franja y t: dónde cae en la textura
     if (n[0] >= TOPE_V) return TOPE_V - 1;
     const { golpe, U, V, mira, sup, hueso } = marco, i = n[0]++, h = (sup(u, v) ?? marco.ultimo) - sube, a = g.attributes;
     marco.ultimo = h + sube;
     a.position.array.set([golpe.x + U.x * u + V.x * v + mira.x * h, golpe.y + U.y * u + V.y * v + mira.y * h, golpe.z + U.z * u + V.z * v + mira.z * h], i * 3);
-    a.color.array.set(g === fondo ? [luz, luz, luz] : [0.50 * luz, 0.30 * luz, 0.15 * luz], i * 3);
-    a.skinIndex.array[i * 4] = hueso(u, v);
+    a.color.array.set(tinte ? [tinte[0] * luz, tinte[1] * luz, tinte[2] * luz] : [luz, luz, luz], i * 3);
+    a.uv.array.set([s * 1.1, FRANJA(franja, t)], i * 2);
+    a.skinIndex.array[i * 4] = marco.fijo ?? hueso(u, v);
     return i;
   }
-  const cara = (g, n, a, b, c, d) => { if (n[1] + 6 > TOPE_I) return; g.index.array.set([a, b, c, a, c, d], n[1]); n[1] += 6; };
+  const cara = (g, n, a, b, c, d) => { // entre dos trozos no se cose: al separarse, el borde se parte por la junta
+    const S = g.attributes.skinIndex.array, h = S[a * 4]; if (n[1] + 6 > TOPE_I || S[b * 4] !== h || S[c * 4] !== h || S[d * 4] !== h) return; g.index.array.set([a, b, c, a, c, d], n[1]); n[1] += 6; };
 
-  // Sección de un borde: labio por fuera, cresta rasgada, canto y pared. «n» es la normal del borde hacia fuera del hueco
-  function borde(u, v, nu, nv, k, hondo, r) {
-    const p = (fuera, sube, luz) => vertice(carton, cuenta.c, u + nu * fuera, v + nv * fuera, sube, luz);
-    const saca = r > 0.86 ? 0.012 : 0; // de vez en cuando, una astilla
-    return [p((0.006 + saca) * k, (saca ? 0.01 : -0.06) * k, 0.4 + 0.25 * r), p((0.001 + 0.002 * r) * k, (0.002 + 0.006 * r) * k, 1.1 + 0.4 * r), p(-0.004 * k, -0.006 * k, 0.45), p(-0.006 * k, -hondo * 0.35, 0.16), p(-0.008 * k, -hondo, 0.05)];
+  /* Sección de un borde, capa a capa, de fuera a dentro. «n» es la normal hacia fuera del hueco, «s» lo recorrido.
+     Cada capa se rompe por su sitio (r1, r2, r3), así que asoma un escalón distinto en cada punto. */
+  function borde(u, v, nu, nv, k, hondo, r1, r2, r3, s) {
+    const p = (fuera, sube, luz, franja, t, tinte) => vertice(carton, cuenta.c, u + nu * fuera, v + nv * fuera, sube, luz, s, franja, t, tinte), tono = marco.color(u + nu * 0.03, v + nv * 0.03); // la seda es del color de su fleco; solo el filo rasgado es blanco
+    const levanta = r1 > 0.8 ? 0.030 : 0.012 * r1, seda = -(0.002 + 0.012 * r1) * k, diario = seda - (0.002 + 0.011 * r2 * r2) * k, kraft = diario - (0.006 + 0.015 * r3) * k, alto = 0.030 * k;
+    return [
+      p((0.014 + 0.010 * r2) * k, -0.03 * k, 0.45, 0, 0.1, tono), p((0.001 + 0.003 * r1) * k, (0.004 + levanta) * k, 0.92, 0, 0.45, tono), p(seda, (0.003 + levanta * 0.8) * k, 0.92, 0, 0.98),
+      p(seda * 0.6, -0.002 * k, 0.5, 1, 0.05), p(diario, (-0.004 + 0.006 * r3) * k, 0.80, 1, 0.9),
+      p(diario * 0.8, -0.008 * k, 0.5, 2, 0.1), p(kraft, -0.010 * k, 0.82, 2, 0.5),
+      p(kraft, -0.010 * k, 0.95, 3, 0.02), p(kraft * 0.92, -0.010 * k - alto, 0.5, 3, 0.98),
+      p(kraft * 0.3, -0.014 * k - alto, 0.18, 2, 0.6), p(-0.004 * k, -hondo, 0.05, 2, 0.9),
+    ];
   }
-  const cose = (a, b) => { for (let i = 1; i < a.length; i++) cara(carton, cuenta.c, a[i - 1], a[i], b[i], b[i - 1]); };
+  const CORTES = [2, 4, 6, 8]; // entre estas filas hay un salto de capa: no se cosen
+  const cose = (a, b) => { for (let i = 1; i < a.length; i++) if (!CORTES.includes(i - 1)) cara(carton, cuenta.c, a[i - 1], a[i], b[i], b[i - 1]); };
+
+  /* Jirón: la piel que se ha levantado al rasgarse. Nace en el borde, se abre hacia fuera, se riza y el peso la vence.
+     Por delante lleva el color del fleco que había ahí; por detrás, cartón o papel. */
+  function jiron(u, v, nu, nv, ancho, largo, riza, a, s, grueso) {
+    const tu = -nv, tv = nu, tinte = marco.color(u + nu * 0.05, v + nv * 0.05), M = 6, filas = [[], []];
+    let x = 0, y = 0.004, an = 0.25 + 0.5 * a;
+    marco.fijo = marco.hueso(u + nu * 0.01, v + nv * 0.01); // entero con su trozo
+    for (let j = 0; j <= M; j++) {
+      const t = j / M, w = ancho * (1 - 0.55 * t * t) * (j === M ? 0.55 + 0.4 * a : 1), cae = 0.35 * largo * t * t * (grueso ? 0.3 : 1);
+      for (let q = -1; q <= 1; q++) {
+        const pu = u + nu * x + tu * w * (q + 0.35 * t * (a - 0.5)), pv = v + nv * x + tv * w * (q + 0.35 * t * (a - 0.5)) - cae, punta = j === M ? 0.014 * Math.sin(q * 5 + a * 40) : 0, alza = y + 0.004 * q * q + punta;
+        filas[0].push(vertice(carton, cuenta.c, pu, pv, alza + 0.0025, 0.6 + 0.42 * t, s + w * q, 0, 0.1 + 0.8 * t, tinte));
+        filas[1].push(vertice(carton, cuenta.c, pu, pv, alza - (grueso ? 0.012 : 0.001), 0.5 + 0.3 * t, s + w * q, grueso ? 2 : 1, 0.1 + 0.8 * t));
+      }
+      const paso = largo / M; x += Math.cos(an) * paso; y += Math.sin(an) * paso; an += riza / M;
+    }
+    for (const f of filas) for (let j = 0; j < M; j++) for (let q = 0; q < 2; q++) cara(carton, cuenta.c, f[j * 3 + q], f[j * 3 + q + 1], f[j * 3 + q + 4], f[j * 3 + q + 3]);
+    marco.fijo = null;
+    if (!grueso) return;
+    for (const q of [0, 2]) for (let j = 0; j < M; j++) { // el canto, con su onda
+      const c = [filas[0][j * 3 + q], filas[1][j * 3 + q], filas[1][(j + 1) * 3 + q], filas[0][(j + 1) * 3 + q]].map((i, n) => { const m = cuenta.c[0]++, A = carton.attributes; for (const [k, l] of [['position', 3], ['skinIndex', 4]]) A[k].array.copyWithin(m * l, i * l, i * l + l); A.color.array.fill(1, m * 3, m * 3 + 3); A.uv.array.set([s + (n > 1 ? j + 1 : j) * largo / M, FRANJA(3, n % 3 ? 0.98 : 0.02)], m * 2); return m; });
+      cara(carton, cuenta.c, ...c);
+    }
+  }
 
   function rama(p, L, rc, ia) {
-    let previo = null, k = 0;
+    let previo = null, k = 0, s = ia * 0.13;
     for (let i = 1; i < p.length; i++) {
-      const a = p[i - 1], b = p[i], largo = Math.hypot(b.u - a.u, b.v - a.v), n = Math.max(2, Math.round(largo / 0.024));
+      const a = p[i - 1], b = p[i], largo = Math.hypot(b.u - a.u, b.v - a.v), n = Math.max(2, Math.round(largo / 0.021));
       const sig = p[i + 1], ant = p[i - 2], dir = (x, y) => { const l = Math.hypot(y.u - x.u, y.v - x.v) || 1; return [(y.u - x.u) / l, (y.v - x.v) / l]; };
       const d = dir(a, b), d0 = ant ? dir(ant, a) : d, d1 = sig ? dir(b, sig) : d;
       for (let j = i === 1 ? 0 : 1; j <= n; j++) {
@@ -158,10 +195,12 @@ export function crearRaja() {
         let nx = d[0], ny = d[1];
         if (t < 0.5) { nx += d0[0] * (1 - 2 * t); ny += d0[1] * (1 - 2 * t); } else { nx += d1[0] * (2 * t - 1); ny += d1[1] * (2 * t - 1); }
         const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-        const e = Math.min(1, w / 0.014), hondo = Math.min(0.075, 0.018 + w * 0.8) * e, r1 = azares[(ia + k * 2) % 997], r2 = azares[(ia + k * 2 + 1) % 997]; k++;
-        const izq = borde(u - ny * w, v + nx * w, -ny, nx, e, hondo, r1), der = borde(u + ny * w, v - nx * w, ny, -nx, e, hondo, r2);
+        const e = Math.min(1, w / 0.034), hondo = Math.min(0.10, 0.022 + w * 1.1) * Math.min(1, w / 0.014), R = c => azares[(ia + k * 7 + c) % 997], r1 = R(0), r2 = R(1); s += largo / n;
+        const izq = borde(u - ny * w, v + nx * w, -ny, nx, e, hondo, r1, R(2), R(3), s), der = borde(u + ny * w, v - nx * w, ny, -nx, e, hondo, r2, R(4), R(5), s);
+        for (const [m, q] of [[1, R(6)], [-1, azares[(ia + k * 13 + 401) % 997]]]) if (q > 0.62 && w > 0.012) { const a = (q - 0.62) / 0.38; jiron(u - ny * w * m, v + nx * w * m, -ny * m, nx * m, 0.014 + 0.016 * R(2), (0.045 + 0.10 * a) * Math.min(1, w / 0.04), 1.4 + 2.2 * R(3), a, s, false); }
+        k++;
         // El relleno abulta en medio, a saltos, y se pierde en sombra junto a las paredes
-        const f = [1.05, 0.45 - 0.5 * r1, -0.45 - 0.5 * r2, -1.05].map((q, c) => vertice(fondo, cuenta.f, u - ny * w * q, v + nx * w * q, c % 3 ? -hondo * (0.35 + 0.6 * (c === 1 ? r2 : r1)) : -hondo, c % 3 ? 0.55 + 0.6 * (c === 1 ? r1 : r2) : 0.1));
+        const f = [1.05, 0.45 - 0.5 * r1, -0.45 - 0.5 * r2, -1.05].map((q, c) => vertice(fondo, cuenta.f, u - ny * w * q, v + nx * w * q, c % 3 ? -hondo * (0.35 + 0.6 * (c === 1 ? r2 : r1)) : -hondo, c % 3 ? 0.22 + 0.42 * (c === 1 ? r1 : r2) : 0.03));
         if (previo) { cose(previo.izq, izq); cose(der, previo.der); for (let q = 0; q < 3; q++) cara(fondo, cuenta.f, previo.f[q], previo.f[q + 1], f[q + 1], f[q]); }
         if (queda <= 0) return;
         previo = { izq, der, f };
@@ -170,26 +209,20 @@ export function crearRaja() {
   }
 
   function boca(L, rc) { // el centro roto: anillo, pétalos de cartón que se abren y fondo hondo
-    const N = 44, hondo = 0.13 * Math.min(1, rc / 0.1), eje = vertice(fondo, cuenta.f, 0, 0, -hondo * 0.7, 1.1);
+    const N = 56, hondo = 0.17 * Math.min(1, rc / 0.1), eje = vertice(fondo, cuenta.f, 0, 0, -hondo * 0.8, 0.6);
     let previo = null, primero = null;
     const enRama = a => trazo.ramas.some(p => p[0].s === 0 && p[0].u === 0 && p.some(q => { const m = Math.hypot(q.u, q.v); return m > rc * 0.7 && m < rc * 1.9 && Math.abs(Math.atan2(Math.sin(Math.atan2(q.v, q.u) - a), Math.cos(Math.atan2(q.v, q.u) - a))) < 0.32; }));
     for (let i = 0; i <= N; i++) {
-      const a = i % N / N * Math.PI * 2, r = rc * trazo.centro(a), c = Math.cos(a), s = Math.sin(a);
-      const b = i === N ? primero : { b: borde(c * r, s * r, c, s, 1, hondo, azares[i]), f: vertice(fondo, cuenta.f, c * r * 1.02, s * r * 1.02, -hondo * 0.9, 0.12), a };
+      const a = i % N / N * Math.PI * 2, r = rc * trazo.centro(a), c = Math.cos(a), s = Math.sin(a), R = q => azares[(i * 5 + q) % 997];
+      const b = i === N ? primero : { b: borde(c * r, s * r, c, s, 1.25 * Math.min(1, rc / 0.06), hondo, R(0), R(1), R(2), a * rc), f: vertice(fondo, cuenta.f, c * r * 1.02, s * r * 1.02, -hondo * 0.95, 0.04) };
       if (previo) { cose(b.b, previo.b); cara(fondo, cuenta.f, eje, previo.f, b.f, b.f); }
       primero ??= b; previo = b;
     }
-    for (let i = 0; i < 9; i++) {
-      const a = (i + 0.6 * azares[60 + i]) / 9 * Math.PI * 2;
-      if (enRama(a)) continue;
-      const ancho = 0.15 + 0.12 * azares[70 + i], largo = rc * (0.25 + 0.4 * azares[80 + i]), alto = 0.03 + 0.04 * azares[90 + i];
-      let ant = null;
-      for (let j = 0; j <= 4; j++) { // se levanta y se riza hacia atrás
-        const t = j / 4, sube = 0.01 + alto * Math.sin(t * 2.3), an = ancho * (1 - t * 0.93), luz = 0.72 + 0.35 * t + 0.25 * azares[100 + i];
-        const fila = [-1, 0, 1].map(q => { const x = a + q * an + 0.12 * t * (azares[110 + i] - 0.5), r = rc * trazo.centro(x) + 0.004 + largo * t; return vertice(carton, cuenta.c, Math.cos(x) * r, Math.sin(x) * r, sube * (q ? 1 : 1.12), luz * (q ? 1 : 0.88)); });
-        if (ant) for (let q = 0; q < 2; q++) cara(carton, cuenta.c, ant[q], fila[q], fila[q + 1], ant[q + 1]);
-        ant = fila;
-      }
+    // Pétalos de cartón que se han abierto con el golpe, y entre ellos tiras de seda
+    for (let i = 0; i < 15; i++) {
+      const a = (i + 0.7 * azares[60 + i]) / 15 * Math.PI * 2, grueso = i % 2 === 0, r = rc * trazo.centro(a);
+      if (grueso && enRama(a)) continue;
+      jiron(Math.cos(a) * r, Math.sin(a) * r, Math.cos(a), Math.sin(a), rc * (grueso ? 0.20 + 0.13 * azares[70 + i] : 0.12), rc * (grueso ? 0.55 + 0.45 * azares[80 + i] : 0.6 + 0.7 * azares[80 + i]), grueso ? 0.7 + 0.9 * azares[90 + i] : 1.5 + 2.4 * azares[90 + i], grueso ? 0.45 + 0.55 * azares[100 + i] : azares[100 + i], i * 0.37, grueso);
     }
   }
 
@@ -216,8 +249,8 @@ export function crearRaja() {
           for (const o of [a, b, c]) { M[o] += x; M[o + 1] += y; M[o + 2] += z; }
         }
         for (let i = 0; i < n[0] * 3; i += 3) { const l = Math.hypot(M[i], M[i + 1], M[i + 2]) || 1; M[i] /= l; M[i + 1] /= l; M[i + 2] /= l; }
-        for (const x of ['position', 'normal', 'color', 'skinIndex']) g.attributes[x].needsUpdate = true;
-        g.index.needsUpdate = true;
+        for (const x of ['position', 'normal', 'color', 'skinIndex', 'uv']) { const q = g.attributes[x]; q.clearUpdateRanges(); q.addUpdateRange(0, n[0] * q.itemSize); q.needsUpdate = true; } // a la gráfica, solo lo que se usa
+        g.index.clearUpdateRanges(); g.index.addUpdateRange(0, n[1]); g.index.needsUpdate = true;
       }
     },
   };
@@ -226,8 +259,8 @@ export function crearRaja() {
 /* Relieve de la piñata visto desde el golpe: hondura y hueso en cada casilla.
    Con él, la grieta se apoya en la superficie en vez de cortarla a ciegas. */
 export function relieve(dianas, golpe, U, V, mira) {
-  const N = 72, paso = 2 * ALCANCE / N, H = new Float32Array(N * N).fill(9), B = new Uint8Array(N * N);
-  const q = new Float32Array(9), mete = (i, j, h, b) => { if (i < 0 || j < 0 || i >= N || j >= N) return; const c = j * N + i; if (h < H[c]) { H[c] = h; B[c] = b; } };
+  const N = 72, paso = 2 * ALCANCE / N, H = new Float32Array(N * N).fill(9), B = new Uint8Array(N * N), K = new Int32Array(N * N).fill(-1), cols = [...dianas.values()];
+  const q = new Float32Array(9), orden = new Map([...dianas.keys()].map((h, i) => [h, i])), mete = (i, j, h, b, t) => { if (i < 0 || j < 0 || i >= N || j >= N) return; const c = j * N + i; if (h < H[c]) { H[c] = h; B[c] = b; K[c] = orden.get(b) * 1e6 + t; } };
   for (const [hueso, { tri, esfera }] of dianas) {
     if (esfera.center.distanceTo(golpe) > ALCANCE * 1.5 + esfera.radius) continue;
     for (let i = 0; i < tri.length; i += 9) {
@@ -236,14 +269,14 @@ export function relieve(dianas, golpe, U, V, mira) {
         q[k * 3] = (x * U.x + y * U.y + z * U.z + ALCANCE) / paso; q[k * 3 + 1] = (x * V.x + y * V.y + z * V.z + ALCANCE) / paso; q[k * 3 + 2] = x * mira.x + y * mira.y + z * mira.z;
       }
       if (Math.abs(q[2]) > 0.5) continue;
-      for (let k = 0; k < 9; k += 3) mete(Math.floor(q[k]), Math.floor(q[k + 1]), q[k + 2], hueso);
+      for (let k = 0; k < 9; k += 3) mete(Math.floor(q[k]), Math.floor(q[k + 1]), q[k + 2], hueso, i / 3);
       const u0 = Math.min(q[0], q[3], q[6]), u1 = Math.max(q[0], q[3], q[6]), v0 = Math.min(q[1], q[4], q[7]), v1 = Math.max(q[1], q[4], q[7]);
       if (u1 - u0 < 1 && v1 - v0 < 1) continue; // más pequeño que una casilla
       const det = (q[4] - q[7]) * (q[0] - q[6]) + (q[6] - q[3]) * (q[1] - q[7]);
       if (Math.abs(det) < 1e-6) continue;
       for (let j = Math.max(0, Math.floor(v0)); j <= Math.min(N - 1, v1); j++) for (let c = Math.max(0, Math.floor(u0)); c <= Math.min(N - 1, u1); c++) {
         const a = ((q[4] - q[7]) * (c + 0.5 - q[6]) + (q[6] - q[3]) * (j + 0.5 - q[7])) / det, b = ((q[7] - q[1]) * (c + 0.5 - q[6]) + (q[0] - q[6]) * (j + 0.5 - q[7])) / det;
-        if (a >= 0 && b >= 0 && a + b <= 1) mete(c, j, a * q[2] + b * q[5] + (1 - a - b) * q[8], hueso);
+        if (a >= 0 && b >= 0 && a + b <= 1) mete(c, j, a * q[2] + b * q[5] + (1 - a - b) * q[8], hueso, i / 3);
       }
     }
   }
@@ -265,5 +298,6 @@ export function relieve(dianas, golpe, U, V, mira) {
       return (h[0] * (1 - a) + h[1] * a) * (1 - b) + (h[2] * (1 - a) + h[3] * a) * b;
     },
     hueso: (u, v) => B[casilla(v) * N + casilla(u)],
+    color(u, v) { const k = K[casilla(v) * N + casilla(u)]; return k < 0 ? [0.9, 0.85, 0.75] : Array.from(cols[Math.floor(k / 1e6)].col.subarray(k % 1e6, k % 1e6 + 3)); }, // el del fleco que hay ahí
   };
 }
