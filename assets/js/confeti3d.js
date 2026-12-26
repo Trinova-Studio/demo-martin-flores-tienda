@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* =====================================================================
    Confeti 3D: papelitos, serpentinas, astillas y caramelos con física, cada
    tipo en un solo InstancedMesh (una llamada de dibujo, aunque haya cientos).

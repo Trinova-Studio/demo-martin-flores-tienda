@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* Contacto: validación del formulario y alternativa por WhatsApp con el mismo mensaje. */
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';

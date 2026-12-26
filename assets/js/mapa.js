@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* =====================================================================
    Mapa de Triana (portada y contacto)
    - Fondo: foto aérea real del PNOA (Instituto Geográfico Nacional,

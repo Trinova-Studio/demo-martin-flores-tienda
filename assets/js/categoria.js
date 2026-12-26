@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* Listado de productos: secciones, búsqueda, filtros, orden y «ver más».
    El estado se refleja en la URL (?c=disfraces&q=rey) para poder compartir el enlace. */
 document.addEventListener('DOMContentLoaded', () => {

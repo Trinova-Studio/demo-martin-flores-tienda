@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* =====================================================================
    Grietas 3D de la piñata: huecos de verdad, no dibujos.
 

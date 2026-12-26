@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* =====================================================================
    Bienvenida con piñata (solo en la portada)
 

@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* Ficha de producto: datos, tallas, cantidad, carrito, WhatsApp, valoraciones y relacionados.
    Se abre con producto.html?id=<id>. Sin id (o id desconocido) muestra el primer producto. */
 document.addEventListener('DOMContentLoaded', () => {

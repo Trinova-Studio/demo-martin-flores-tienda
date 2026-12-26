@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* =====================================================================
    Martín Flores: código común a todas las páginas
    - Datos de la tienda (TIENDA) y del envío (ENVIO): cambiar aquí.
@@ -226,7 +227,7 @@
           <div><h2>Enlaces</h2><ul><li><a href="index.html#nosotros">Nosotros</a></li><li><a href="index.html#visitanos">Visítanos</a></li><li><a href="contacto.html">Contacto</a></li><li><a href="cuenta.html">Mi cuenta</a></li><li><a href="carrito.html">Carrito</a></li></ul></div>
           <div><h2>La tienda</h2><ul><li>${TIENDA.direccion}</li><li>Teléfono: <a href="tel:${TIENDA.fijoTel}">${TIENDA.fijo}</a></li><li>WhatsApp: <a href="${enlaceWhatsApp('Hola, tengo una consulta')}" target="_blank" rel="noopener">${TIENDA.telefono}</a></li><li><a href="mailto:${TIENDA.email}">${TIENDA.email}</a></li><li>Lunes a viernes: 10:00–13:45 y 17:00–19:45</li><li>Sábado: 10:00–13:45</li></ul></div>
         </div>
-        <div class="pie__legal"><span>© ${new Date().getFullYear()} Martín Flores S.L.</span><span><a href="privacidad.html">Privacidad y cookies</a>. Aviso legal (pendiente). Demo de rediseño hecha por Trinova Studio.</span></div>
+        <div class="pie__legal"><span>© ${new Date().getFullYear()} Martín Flores S.L.</span><span><a href="privacidad.html">Privacidad y cookies</a>. Aviso legal (pendiente). Demo de rediseño hecha por Trinova Studio.</span><span>© 2026 Trinova Studio. Todos los derechos reservados. Prohibido copiar o reutilizar el diseño, el código o las imágenes sin permiso.</span></div>
       </div>`;
     // Botón flotante de WhatsApp (siempre a mano en móvil)
     if (!$('.whatsapp-flotante')) {

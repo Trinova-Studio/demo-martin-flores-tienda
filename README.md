@@ -122,3 +122,6 @@ Regenerar los modelos e imágenes: con Blender abierto y por MCP, `scripts/todo_
 1. Llevar el diseño a un tema de su WordPress/WooCommerce (o leer los productos en directo de la Store API).
 2. Pasarela de pago real (tarjeta/Bizum) en el paso 2.
 3. Reseñas reales, fotos de mejor calidad, textos legales y quitar `noindex` y el aviso de demo.
+
+## Derechos
+© 2026 Trinova Studio. Todos los derechos reservados. Prohibido copiar o reutilizar el diseño, el código o las imágenes sin permiso. Ver `LICENSE`.

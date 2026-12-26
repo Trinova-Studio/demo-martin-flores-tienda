@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* =====================================================================
    Página «Mi cuenta» (cuenta.html)
    Secciones por ancla: #datos, #pedidos, #favoritos, #direcciones.

@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* =====================================================================
    Cuentas de cliente (Supabase) — en todas las páginas
    - Botón con el busto de una persona en la cabecera:

@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* Carrito y checkout en 3 pasos: carrito → datos → confirmación.
    No hay pasarela de pago (demo). Al confirmar, el pedido se guarda en Supabase
    (con o sin cuenta; si no hay cuenta, teléfono y correo son obligatorios para

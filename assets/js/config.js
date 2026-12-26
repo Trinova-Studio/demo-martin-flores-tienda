@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* Conexión con Supabase (base de datos y cuentas de clientes).
    Se rellena con los datos del proyecto: Supabase → Project Settings → API.
    - url: «Project URL».

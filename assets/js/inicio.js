@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* Página de inicio: secciones, selección de productos, tira de Reyes y
    carrusel de reseñas. Los productos salen del catálogo de la tienda. */
 document.addEventListener('DOMContentLoaded', () => {

@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 Trinova Studio. Todos los derechos reservados. Ver LICENSE. */
 /* =====================================================================
    Panel privado de la tienda (panel.html)
    Solo funciona con una cuenta marcada como tienda (perfiles.es_tienda):
